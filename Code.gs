@@ -9,6 +9,7 @@
 const TZ = 'Europe/Warsaw';
 const DAYS = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
 const MAX_DAYS_AHEAD = 62;
+const ANON_DAYS_AHEAD = 6; // bez konta: najwyżej tydzień do przodu (dziś + 6 dni)
 
 const SHEETS = {
   users:    { name: 'Użytkownicy',        header: ['ID', 'Imię i nazwisko', 'Telefon', 'E-mail', 'Data rejestracji', 'PIN (zaszyfrowany)', 'Sól'] },
@@ -108,16 +109,16 @@ function week_(start) {
   const once = rows_('once').map(x => x.r);
   const days = [];
   for (let i = 0; i < 7; i++) {
-    const date = addDays_(start, i), dow = dowOf_(date), counts = Array(24).fill(0);
+    const date = addDays_(start, i), dow = dowOf_(date), counts = Array(24).fill(0), standingCounts = Array(24).fill(0);
     standing.forEach(r => {
       const h = hourOf_(r[S.hour]);
-      if (dayIndex_(r[S.day]) === dow && h >= 0 && h < 24 && !(r[S.id] && skips.has(date + '|' + r[S.id]))) counts[h]++;
+      if (dayIndex_(r[S.day]) === dow && h >= 0 && h < 24 && !(r[S.id] && skips.has(date + '|' + r[S.id]))) { counts[h]++; standingCounts[h]++; }
     });
     once.forEach(r => {
       const h = hourOf_(r[O.hour]);
       if (r[O.date] === date && h >= 0 && h < 24 && String(r[O.name]).trim()) counts[h]++;
     });
-    days.push({ date, dow, counts });
+    days.push({ date, dow, counts, standing: standingCounts });
   }
   return days;
 }
@@ -207,6 +208,7 @@ function route_(q) {
         name = String(q.name || '').trim();
         if (name.length < 3 || name.length > 80) fail_('invalid');
         if (String(q.phone || '').trim()) { phone = normPhone_(q.phone); if (!phone) fail_('invalid'); }
+        if (date > addDays_(today, ANON_DAYS_AHEAD)) fail_('anon_too_far');
       }
       append_('once', [now_(), date, DAYS[dowOf_(date)], hourLabel_(hour), name, phone, uid, newId_()]);
       return uid ? { mine: mine_(uid) } : {};

@@ -297,6 +297,7 @@ const dayMonth = s => `${parse(s).getDate()} ${MONTHS[parse(s).getMonth()]}`;
 const dateLong = s => `${DAYS[dowOf(s)]}, ${dayMonth(s)}`;
 const dateShort = s => `${parse(s).getDate()}.${parse(s).getMonth() + 1}`;
 const MAX_WEEKS = 8;
+const ANON_DAYS_AHEAD = 6; // bez konta: dziś + 6 dni
 
 // ---- Komunikaty błędów
 class ApiError extends Error { constructor(code) { super(code); this.code = code; } }
@@ -308,6 +309,7 @@ const ERRORS = {
   auth: "Zostałeś wylogowany. Zaloguj się ponownie.",
   past: "Ten termin już minął.",
   too_far: "Na ten termin nie można się jeszcze zapisać.",
+  anon_too_far: "Bez konta można zapisać się najwyżej tydzień do przodu. Zaloguj się, aby wybrać późniejszy termin.",
   not_found: "Nie znaleziono tego terminu. Odśwież stronę.",
   duplicate: "Masz już zapis na ten termin.",
 };
@@ -366,10 +368,10 @@ const demo = (() => {
     const start = p.start && p.start >= todayIso() ? p.start : todayIso();
     const skip = new Set(db.skips.map(k => k.date + "|" + k.decl));
     const days = Array.from({ length: 7 }, (_, i) => {
-      const date = addDays(start, i), dow = dowOf(date), counts = Array(24).fill(0);
-      db.standing.forEach(s => { if (s.day === dow && !skip.has(date + "|" + s.id)) counts[s.hour]++; });
+      const date = addDays(start, i), dow = dowOf(date), counts = Array(24).fill(0), standing = Array(24).fill(0);
+      db.standing.forEach(s => { if (s.day === dow && !skip.has(date + "|" + s.id)) { counts[s.hour]++; standing[s.hour]++; } });
       db.once.forEach(o => { if (o.date === date) counts[o.hour]++; });
-      return { date, dow, counts };
+      return { date, dow, counts, standing };
     });
     return { ok: true, days, today: todayIso(), hour: nowHour() };
   }
@@ -396,7 +398,10 @@ const demo = (() => {
         if (q.token) {
           const u = auth(q.token); user = u.id;
           if (db.once.some(o => o.user === user && o.date === q.date && o.hour === q.hour)) fail("duplicate");
-        } else if (String(q.name || "").trim().length < 3) fail("invalid");
+        } else {
+          if (String(q.name || "").trim().length < 3) fail("invalid");
+          if (q.date > addDays(t, ANON_DAYS_AHEAD)) fail("anon_too_far");
+        }
         db.once.push({ id: id(), date: q.date, hour: q.hour, user });
         return user ? { ok: true, mine: mine(auth(q.token)) } : { ok: true };
       }
@@ -453,7 +458,8 @@ function saveSession(s) { try { s ? localStorage.setItem("adoracja.session", JSO
 function setSession(token, user, mine) { state.session = { token, user }; state.mine = mine || state.mine; saveSession(state.session); }
 function logout(silent) {
   state.session = null; state.mine = null; saveSession(null);
-  renderWho(); if (state.mode === "account") renderAccount();
+  if (state.weekStart !== todayIso()) { state.weekStart = todayIso(); state.cols = null; }
+  renderWho(); if (state.mode === "account") renderAccount(); else if (state.cols) renderSchedule(); else if (state.mode === "once") loadSchedule();
   if (!silent) toast("Wylogowano.");
 }
 
@@ -468,7 +474,7 @@ async function loadSchedule() {
     if (state.mode === "once") {
       const d = await apiGet({ view: "week", start: state.weekStart });
       state.serverToday = d.today || todayIso(); state.serverHour = d.hour ?? new Date().getHours();
-      state.cols = d.days.map(x => ({ date: x.date, day: x.dow, short: SHORT[x.dow], sub: dateShort(x.date), long: dateLong(x.date), counts: x.counts }));
+      state.cols = d.days.map(x => ({ date: x.date, day: x.dow, short: SHORT[x.dow], sub: dateShort(x.date), long: dateLong(x.date), all: x.counts, standingOnly: x.standing || x.counts }));
     } else {
       const d = await apiGet({});
       state.cols = DAYS.map((name, i) => ({ day: i, short: SHORT[i], sub: "", long: name, counts: d.grid[i] }));
@@ -483,13 +489,16 @@ async function loadSchedule() {
 function renderSchedule() {
   const once = state.mode === "once";
   $("mode-lead").innerHTML = once
-    ? "<strong>Zapis na konkretny dzień.</strong> Liczby pokazują, ile osób będzie na adoracji w danej godzinie: stali uczestnicy i zapisani jednorazowo. Konto nie jest wymagane."
+    ? (state.session
+      ? "<strong>Zapis na konkretny dzień.</strong> Liczby pokazują osoby ze stałą deklaracją na ten dzień (bez odwołanych). Możesz zapisać się nawet kilka tygodni do przodu."
+      : "<strong>Zapis na konkretny dzień, bez konta.</strong> Liczby pokazują, ile osób będzie w danej godzinie: stali uczestnicy i zapisani jednorazowo. Bez konta można zapisać się najwyżej tydzień do przodu.")
     : "<strong>Stała godzina co tydzień.</strong> Liczby pokazują tylko osoby z deklaracją stałą. Do zapisu potrzebne jest konto (numer telefonu i PIN).";
   $("weeknav").hidden = !once;
   if (once) {
     $("week-range").textContent = `${dayMonth(state.weekStart)} – ${dayMonth(addDays(state.weekStart, 6))}`;
     $("prev-week").disabled = state.weekStart <= todayIso();
-    $("next-week").disabled = state.weekStart >= addDays(todayIso(), 7 * (MAX_WEEKS - 1));
+    $("next-week").disabled = !state.session || state.weekStart >= addDays(todayIso(), 7 * (MAX_WEEKS - 1));
+    $("next-week").title = state.session ? "" : "Bez konta można zapisać się najwyżej tydzień do przodu";
   }
   $("week-title").textContent = once ? "Cały tydzień" : "Cały tydzień (deklaracje stałe)";
   if (state.loadError || !state.cols) {
@@ -499,9 +508,12 @@ function renderSchedule() {
       : '<p class="loading">Wczytywanie harmonogramu…</p>';
     return;
   }
+  // zalogowani widzą w trybie jednorazowym tylko stałe deklaracje, niezalogowani także zapisy jednorazowe
+  if (once) state.cols.forEach(c => c.counts = state.session ? c.standingOnly : c.all);
   const cols = state.cols, sel = Math.min(state.sel, cols.length - 1);
   const col = cols[sel];
-  const live = (c, h) => !(once && isPast(c.date, h));
+  const anonLimit = once && !state.session ? addDays(today(), ANON_DAYS_AHEAD) : null;
+  const live = (c, h) => !(once && (isPast(c.date, h) || (anonLimit && c.date > anonLimit)));
   const all = cols.flatMap(c => c.counts.filter((_, h) => live(c, h)));
   const empty = all.filter(n => n === 0).length, one = all.filter(n => n === 1).length;
   $("summary").innerHTML =
@@ -517,7 +529,7 @@ function renderSchedule() {
          <span class="count">${n === 0 ? "Nikt jeszcze nie jest zapisany" : `Zapisane: <strong>${people(n)}</strong>`}</span>
          <button class="btn${n >= 2 ? " ghost" : ""}" data-col="${sel}" data-hour="${h}">Zapisz się</button>
        </div>`
-    : `<div class="hour is-past"><span class="time">${range(h)}</span><span class="count">Ta godzina już minęła</span></div>`).join("");
+    : `<div class="hour is-past"><span class="time">${range(h)}</span><span class="count">${anonLimit && col.date > anonLimit ? "Zapis bez konta tylko tydzień do przodu" : "Ta godzina już minęła"}</span></div>`).join("");
   const head = cols.map(c => `<th scope="col" title="${esc(c.long)}">${c.short}${c.sub ? `<small>${c.sub}</small>` : ""}</th>`).join("");
   $("week").innerHTML = `<thead><tr><th></th>${head}</tr></thead><tbody>` +
     Array.from({ length: 24 }, (_, h) => `<tr><th scope="row">${pad(h)}</th>${cols.map((c, i) => live(c, h)
