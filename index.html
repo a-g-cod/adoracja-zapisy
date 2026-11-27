@@ -97,6 +97,7 @@ header { display: grid; gap: 8px; }
 table { border-collapse: collapse; width: 100%; min-width: 320px; font-variant-numeric: tabular-nums; }
 th, td { text-align: center; padding: 3px; font-size: .85rem; }
 thead th { position: sticky; top: 0; background: var(--surface); padding: 8px 3px; font-weight: 600; }
+tfoot th { padding: 8px 3px; font-weight: 600; }
 tbody th { color: var(--muted); font-weight: 500; text-align: right; padding-right: 10px; white-space: nowrap; }
 .cell { width: 100%; min-height: 30px; border: 0; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; }
 .cell.empty { background: var(--empty-bg); color: var(--empty); }
@@ -292,7 +293,8 @@ function render() {
   // tabela tygodnia
   $("week").innerHTML = `<thead><tr><th></th>${SHORT.map((s, d) => `<th scope="col" title="${DAYS[d]}">${s}</th>`).join("")}</tr></thead><tbody>` +
     Array.from({ length: 24 }, (_, h) => `<tr><th scope="row">${pad(h)}</th>${grid.map((row, d) =>
-      `<td><button class="cell ${level(row[h])}" data-day="${d}" data-hour="${h}" aria-label="${DAYS[d]} ${range(h)}: ${people(row[h])}">${row[h]}</button></td>`).join("")}</tr>`).join("") + "</tbody>";
+      `<td><button class="cell ${level(row[h])}" data-day="${d}" data-hour="${h}" aria-label="${DAYS[d]} ${range(h)}: ${people(row[h])}">${row[h]}</button></td>`).join("")}</tr>`).join("") + "</tbody>" +
+    `<tfoot><tr><th></th>${SHORT.map((s, d) => `<th scope="col" title="${DAYS[d]}">${s}</th>`).join("")}</tr></tfoot>`;
 }
 
 function openForm(d, h) {
