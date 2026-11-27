@@ -93,10 +93,10 @@ header { display: grid; gap: 8px; }
 }
 .btn.ghost { background: transparent; color: var(--accent); }
 
-.week { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.week { overflow: clip; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 table { border-collapse: collapse; width: 100%; min-width: 320px; font-variant-numeric: tabular-nums; }
 th, td { text-align: center; padding: 3px; font-size: .85rem; }
-thead th { position: sticky; top: 0; background: var(--surface); padding: 8px 3px; font-weight: 600; }
+thead th { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; background: var(--surface); padding: 8px 3px; font-weight: 600; box-shadow: 0 1px 0 var(--line); }
 tfoot th { padding: 8px 3px; font-weight: 600; }
 tbody th { color: var(--muted); font-weight: 500; text-align: right; padding-right: 10px; white-space: nowrap; }
 .cell { width: 100%; min-height: 30px; border: 0; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; }
