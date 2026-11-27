@@ -80,6 +80,8 @@ header { display: grid; gap: 8px; }
   display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px 10px 16px;
 }
+.hour { cursor: pointer; }
+.hour:hover { border-color: var(--accent); }
 .hour.is-empty { border-left: 6px solid var(--empty); }
 .hour.is-one { border-left: 6px solid var(--one); }
 .hour.is-ok { border-left: 6px solid var(--ok); }
@@ -113,6 +115,12 @@ label small { color: var(--muted); font-weight: 400; }
 input { font: inherit; padding: 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); }
 .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 .err { color: var(--empty); font-size: .95rem; }
+.btn:disabled { opacity: .75; cursor: wait; }
+.btn .spin { display: inline-block; width: 1em; height: 1em; margin-right: .5em; vertical-align: -.15em;
+  border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .btn .spin { animation-duration: 2.4s; } }
+.status { color: var(--muted); font-size: .95rem; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ok); color: var(--bg); padding: 12px 20px; border-radius: 12px; font-weight: 600; z-index: 30; max-width: calc(100% - 32px); }
 footer { color: var(--muted); font-size: .9rem; }
 .hero { position: relative; overflow: hidden; border-radius: 18px; background: #141a33; color: #fff;
@@ -212,6 +220,7 @@ footer { color: var(--muted); font-size: .9rem; }
       <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="20">
     </label>
     <p class="err" id="err" hidden></p>
+    <p class="status" id="status" role="status" aria-live="polite" hidden>Trwa zapisywanie, proszę poczekać…</p>
     <div class="actions">
       <button type="button" class="btn ghost" id="cancel">Anuluj</button>
       <button type="submit" class="btn" id="submit">Zapisz się</button>
@@ -285,7 +294,7 @@ function render() {
     `<button class="tab" role="tab" aria-selected="${d === day}" aria-label="${name}" data-day="${d}">${SHORT[d]}${grid[d].includes(0) ? '<span class="dot" aria-hidden="true"></span>' : ""}</button>`).join("");
   // godziny wybranego dnia
   $("hours").innerHTML = `<p class="lead" style="font-weight:600;color:var(--ink)">${DAYS[day]}</p>` + grid[day].map((n, h) =>
-    `<div class="hour is-${level(n)}">
+    `<div class="hour is-${level(n)}" data-day="${day}" data-hour="${h}">
        <span class="time">${range(h)}</span>
        <span class="count">${n === 0 ? "Nikt jeszcze nie jest zapisany" : `Zapisane: <strong>${people(n)}</strong>`}</span>
        <button class="btn${n >= 2 ? " ghost" : ""}" data-day="${day}" data-hour="${h}">Zapisz się</button>
@@ -304,14 +313,22 @@ function openForm(d, h) {
   $("overlay").hidden = false;
   $("name").focus();
 }
-function closeForm() { $("overlay").hidden = true; chosen = null; }
+let busy = false;
+function setBusy(on) {
+  busy = on;
+  $("submit").disabled = on; $("cancel").disabled = on;
+  $("name").readOnly = on; $("phone").readOnly = on;
+  $("submit").innerHTML = on ? '<span class="spin" aria-hidden="true"></span>Zapisywanie…' : "Zapisz się";
+  $("status").hidden = !on;
+}
+function closeForm() { if (busy) return; $("overlay").hidden = true; chosen = null; }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 4000); }
 
 document.addEventListener("click", e => {
   const tab = e.target.closest(".tab");
   if (tab) { day = +tab.dataset.day; render(); return; }
   const b = e.target.closest("[data-hour]");
-  if (b) openForm(+b.dataset.day, +b.dataset.hour);
+  if (b && !busy && $("overlay").hidden) openForm(+b.dataset.day, +b.dataset.hour);
 });
 $("cancel").addEventListener("click", closeForm);
 $("overlay").addEventListener("click", e => { if (e.target === $("overlay")) closeForm(); });
@@ -319,20 +336,23 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("overla
 
 $("form").addEventListener("submit", async e => {
   e.preventDefault();
+  if (busy) return;
   const name = $("name").value.trim(), phone = $("phone").value.trim();
   if (name.length < 3) { $("err").textContent = "Wpisz imię i nazwisko, aby koordynator wiedział, kto przyjdzie."; $("err").hidden = false; return; }
-  $("submit").disabled = true;
+  $("err").hidden = true;
+  setBusy(true);
   try {
     const { d, h } = chosen;
     await api.signUp(d, h, name, phone);
     grid = await api.counts();
+    setBusy(false);
     day = d; closeForm(); render();
     $("name").value = ""; $("phone").value = "";
     toast(`Zapisano: ${DAYS[d]}, ${range(h)}. Dziękujemy!`);
   } catch {
     $("err").textContent = "Nie udało się zapisać. Sprawdź połączenie z internetem i spróbuj ponownie.";
     $("err").hidden = false;
-  } finally { $("submit").disabled = false; }
+  } finally { if (busy) setBusy(false); }
 });
 
 $("demo").hidden = live;
