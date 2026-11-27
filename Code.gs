@@ -109,16 +109,17 @@ function week_(start) {
   const once = rows_('once').map(x => x.r);
   const days = [];
   for (let i = 0; i < 7; i++) {
-    const date = addDays_(start, i), dow = dowOf_(date), counts = Array(24).fill(0), standingCounts = Array(24).fill(0);
+    const date = addDays_(start, i), dow = dowOf_(date), counts = Array(24).fill(0), declared = Array(24).fill(0);
     standing.forEach(r => {
       const h = hourOf_(r[S.hour]);
-      if (dayIndex_(r[S.day]) === dow && h >= 0 && h < 24 && !(r[S.id] && skips.has(date + '|' + r[S.id]))) { counts[h]++; standingCounts[h]++; }
+      if (dayIndex_(r[S.day]) === dow && h >= 0 && h < 24 && !(r[S.id] && skips.has(date + '|' + r[S.id]))) { counts[h]++; declared[h]++; }
     });
     once.forEach(r => {
       const h = hourOf_(r[O.hour]);
-      if (r[O.date] === date && h >= 0 && h < 24 && String(r[O.name]).trim()) counts[h]++;
+      if (r[O.date] === date && h >= 0 && h < 24 && String(r[O.name]).trim()) { counts[h]++; if (r[O.user]) declared[h]++; }
     });
-    days.push({ date, dow, counts, standing: standingCounts });
+    // counts = wszyscy; declared = tylko osoby z kontem (stałe bez odwołanych + jednorazowe z kontem)
+    days.push({ date, dow, counts, declared });
   }
   return days;
 }

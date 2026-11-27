@@ -368,10 +368,10 @@ const demo = (() => {
     const start = p.start && p.start >= todayIso() ? p.start : todayIso();
     const skip = new Set(db.skips.map(k => k.date + "|" + k.decl));
     const days = Array.from({ length: 7 }, (_, i) => {
-      const date = addDays(start, i), dow = dowOf(date), counts = Array(24).fill(0), standing = Array(24).fill(0);
-      db.standing.forEach(s => { if (s.day === dow && !skip.has(date + "|" + s.id)) { counts[s.hour]++; standing[s.hour]++; } });
-      db.once.forEach(o => { if (o.date === date) counts[o.hour]++; });
-      return { date, dow, counts, standing };
+      const date = addDays(start, i), dow = dowOf(date), counts = Array(24).fill(0), declared = Array(24).fill(0);
+      db.standing.forEach(s => { if (s.day === dow && !skip.has(date + "|" + s.id)) { counts[s.hour]++; declared[s.hour]++; } });
+      db.once.forEach(o => { if (o.date === date) { counts[o.hour]++; if (o.user) declared[o.hour]++; } });
+      return { date, dow, counts, declared };
     });
     return { ok: true, days, today: todayIso(), hour: nowHour() };
   }
@@ -474,7 +474,7 @@ async function loadSchedule() {
     if (state.mode === "once") {
       const d = await apiGet({ view: "week", start: state.weekStart });
       state.serverToday = d.today || todayIso(); state.serverHour = d.hour ?? new Date().getHours();
-      state.cols = d.days.map(x => ({ date: x.date, day: x.dow, short: SHORT[x.dow], sub: dateShort(x.date), long: dateLong(x.date), all: x.counts, standingOnly: x.standing || x.counts }));
+      state.cols = d.days.map(x => ({ date: x.date, day: x.dow, short: SHORT[x.dow], sub: dateShort(x.date), long: dateLong(x.date), all: x.counts, declared: x.declared || x.counts }));
     } else {
       const d = await apiGet({});
       state.cols = DAYS.map((name, i) => ({ day: i, short: SHORT[i], sub: "", long: name, counts: d.grid[i] }));
@@ -490,7 +490,7 @@ function renderSchedule() {
   const once = state.mode === "once";
   $("mode-lead").innerHTML = once
     ? (state.session
-      ? "<strong>Zapis na konkretny dzień.</strong> Liczby pokazują osoby ze stałą deklaracją na ten dzień (bez odwołanych). Możesz zapisać się nawet kilka tygodni do przodu."
+      ? "<strong>Zapis na konkretny dzień.</strong> Liczby pokazują osoby zadeklarowane na ten dzień, stale lub jednorazowo (bez odwołanych). Czerwone godziny to braki, które możesz pokryć. Możesz zapisać się kilka tygodni do przodu."
       : "<strong>Zapis na konkretny dzień, bez konta.</strong> Liczby pokazują, ile osób będzie w danej godzinie: stali uczestnicy i zapisani jednorazowo. Bez konta można zapisać się najwyżej tydzień do przodu.")
     : "<strong>Stała godzina co tydzień.</strong> Liczby pokazują tylko osoby z deklaracją stałą. Do zapisu potrzebne jest konto (numer telefonu i PIN).";
   $("weeknav").hidden = !once;
@@ -508,8 +508,8 @@ function renderSchedule() {
       : '<p class="loading">Wczytywanie harmonogramu…</p>';
     return;
   }
-  // zalogowani widzą w trybie jednorazowym tylko stałe deklaracje, niezalogowani także zapisy jednorazowe
-  if (once) state.cols.forEach(c => c.counts = state.session ? c.standingOnly : c.all);
+  // zalogowani: tylko osoby z kontem (stałe bez odwołanych + jednorazowe z kontem); niezalogowani: wszyscy
+  if (once) state.cols.forEach(c => c.counts = state.session ? c.declared : c.all);
   const cols = state.cols, sel = Math.min(state.sel, cols.length - 1);
   const col = cols[sel];
   const anonLimit = once && !state.session ? addDays(today(), ANON_DAYS_AHEAD) : null;
