@@ -263,7 +263,7 @@ footer { color: var(--muted); font-size: .9rem; }
 
 .modes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .bar-body input { min-width: 0; }
-.bar { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.bar { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: clip; } /* clip, nie hidden: inaczej nagłówek tabeli nie przykleja się przy przewijaniu */
 .mode { font: inherit; font-weight: 600; font-size: 1.1rem; line-height: 1.25; width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; padding: 16px 18px; border: 0; border-radius: 0; background: transparent; color: var(--ink); cursor: pointer; }
 .mode::after { content: "▾"; margin-left: auto; font-size: .9em; opacity: .7; }
 .mode[aria-expanded="true"]::after { content: "▴"; }
@@ -350,7 +350,7 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
   <p class="demo" id="demo" hidden>Wersja demonstracyjna: liczby są przykładowe, a zapisy i konta działają tylko w tej karcie przeglądarki.</p>
 
   <nav class="modes" aria-label="Rodzaj zapisu">
-    <div class="bar" data-bar="urgent"><button type="button" class="mode urgent" data-mode="urgent" aria-expanded="false">Pilne deklaracje<span class="badge" id="urgent-badge" hidden></span></button><div class="bar-body" hidden></div></div>
+    <div class="bar" data-bar="urgent"><button type="button" class="mode urgent" data-mode="urgent" aria-expanded="false">Pilne deklaracje</button><div class="bar-body" hidden></div></div>
     <div class="bar" data-bar="once"><button type="button" class="mode guest" data-mode="once" aria-expanded="false">Zapis jednorazowy</button><div class="bar-body" hidden></div></div>
     <div class="bar" data-bar="standing"><button type="button" class="mode go" data-mode="standing" aria-expanded="false">Deklaracja stała</button><div class="bar-body" hidden></div></div>
     <div class="bar" data-bar="account"><button type="button" class="mode go" data-mode="account" aria-expanded="false">Moje konto</button><div class="bar-body" hidden></div></div>
@@ -462,7 +462,7 @@ async function apiGet(params) {
 async function apiPost(body) {
   const d = await rawPost(body);
   // po każdej zmianie zapisów odśwież licznik pilnych braków
-  if (!["login", "me", "register"].includes(body.action)) setTimeout(() => loadUrgent(true), 0);
+  if (!["login", "me", "register"].includes(body.action) && state.mode === "urgent") setTimeout(() => loadUrgent(true), 0);
   return d;
 }
 async function rawPost(body) {
@@ -1074,15 +1074,12 @@ async function loadUrgent(silent) {
     if (!silent) $("view-urgent").innerHTML = '<p class="err">Nie udało się wczytać listy. Sprawdź połączenie z internetem.</p><button type="button" class="btn" data-mode="urgent">Spróbuj ponownie</button>';
     return;
   }
-  const gaps = urgentGaps();
-  const badge = $("urgent-badge"); badge.textContent = gaps.length; badge.hidden = !gaps.length;
   if (!silent || state.mode === "urgent") renderUrgent();
 }
 let lastHourKey = null;
 setInterval(() => {
   const n = nowPl(), k = n.date + "|" + n.hour;
   if (lastHourKey && k !== lastHourKey) {
-    if (urgentData) { const g = urgentGaps(), b = $("urgent-badge"); b.textContent = g.length; b.hidden = !g.length; }
     if (state.mode === "urgent") renderUrgent(); else if (state.cols && (state.mode === "once" || state.mode === "standing")) renderSchedule();
   }
   lastHourKey = k;
@@ -1332,7 +1329,6 @@ state.session = loadSession();
 const startMode = Object.keys(HASH).find(k => HASH[k] === location.hash.slice(1)) || "once";
 setMode(startMode, null, "none"); histSet({ mode: startMode }, false);
 if (state.session) refreshMine();
-if (startMode !== "urgent") loadUrgent(true);
 </script>
 
 </body>
