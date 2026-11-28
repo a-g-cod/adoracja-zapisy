@@ -440,6 +440,7 @@ function wlaczPowiadomienia() {
 const DAYS_LC = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
 const range_ = h => hourLabel_(h) + '–' + hourLabel_((h + 1) % 24);
 const dateLabel_ = d => DAYS_LC[dowOf_(d)] + ' ' + Number(d.slice(8)) + '.' + d.slice(5, 7);
+const when_ = (d, h) => `${dateLabel_(d)}, godz. ${range_(h)}`;
 function slotsOn_(date) {
   const dow = dowOf_(date), out = [];
   const skips = new Set(rows_('skips').filter(({ r }) => r[K.date] === date).map(({ r }) => r[K.decl]));
@@ -471,14 +472,14 @@ function tick_(at) {
     props.setProperty('remEvening', D);
     const T = addDays_(D, 1);
     byUser_(slotsOn_(T)).forEach((hours, uid) => send('rem', uid,
-      { title: 'Jutro Twoja adoracja', body: `${dateLabel_(T)}, ${hours.map(range_).join(', ')}. Bóg zapłać!`, url: './#konto', tag: 'rem-' + T }, 6 * 3600));
+      { title: 'Jutro Twoja adoracja', body: hours.map(h => when_(T, h)).join('\n'), url: './#konto', tag: 'rem-' + T }, 6 * 3600));
   }
   // 2) godzinę przed
   const nd = H === 23 ? addDays_(D, 1) : D, nh = (H + 1) % 24, hk = nd + '|' + nh;
   if (props.getProperty('remHour') !== hk) {
     props.setProperty('remHour', hk);
     byUser_(slotsOn_(nd).filter(x => x.hour === nh)).forEach((hours, uid) => send('rem', uid,
-      { title: 'Za godzinę Twoja adoracja', body: `${range_(nh)}, kaplica Matki Bożej Różańcowej.`, url: './#konto', tag: 'rem-' + hk }, 3600));
+      { title: 'Za godzinę Twoja adoracja', body: when_(nd, nh), url: './#konto', tag: 'rem-' + hk }, 3600));
   }
   // 3) pilne: godzina, która była obsadzona, a teraz nikogo nie ma (odwołanie lub rezygnacja)
   const days = week_(D), covered = [], gaps = [];
@@ -497,10 +498,10 @@ function tick_(at) {
       if (fresh.length) {
         const caps = JSON.parse(props.getProperty('urgentCaps') || '{}');
         if (caps.date !== D) { caps.date = D; caps.n = {}; }
-        const list = fresh.slice(0, 3).map(g => `${dateLabel_(g.date)}, ${range_(g.hour)}`).join('; ') + (fresh.length > 3 ? ' i inne' : '');
+        const list = fresh.slice(0, 4).map(g => when_(g.date, g.hour)).join('\n') + (fresh.length > 4 ? `\ni ${fresh.length - 4} więcej` : '');
         const msg = fresh.length === 1
-          ? { title: 'Pilne: brak osoby na adoracji', body: `${list}. Nikt nie jest zadeklarowany. Możesz przyjść?`, url: './#pilne', tag: 'urg-' + fresh[0].key }
-          : { title: `Pilne: ${fresh.length} godziny bez nikogo`, body: `${list}. Możesz pomóc?`, url: './#pilne', tag: 'urg-' + D + '-' + H };
+          ? { title: 'Pilne: wolna godzina adoracji', body: list, url: './#pilne', tag: 'urg-' + fresh[0].key }
+          : { title: `Pilne: ${fresh.length} wolne godziny adoracji`, body: list, url: './#pilne', tag: 'urg-' + D + '-' + H };
         // nie powiadamiamy osoby, która sama odwołała tę godzinę
         const own = new Set(rows_('skips').filter(({ r }) => fresh.some(g => g.date === r[K.date] && g.hour === hourOf_(r[K.hour]))).map(({ r }) => r[K.user]));
         subs.filter(s => s.urg && !(fresh.length === 1 && own.has(s.user)) && (caps.n[s.key] || 0) < URGENT_DAILY_MAX).forEach(s => {
