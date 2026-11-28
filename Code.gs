@@ -431,7 +431,9 @@ function wlaczPowiadomienia() {
   PropertiesService.getScriptProperties().deleteProperty('PUSH_TRIGGER');
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'powiadomienia').forEach(t => ScriptApp.deleteTrigger(t));
   ensureTrigger_(); vapid_(); sheet_('push');
-  console.log('Powiadomienia włączone: sprawdzanie co 15 minut.');
+  // to wywołanie wymusza zgodę Google na „łączenie z usługą zewnętrzną” (wysyłka do telefonów)
+  const code = UrlFetchApp.fetch('https://fcm.googleapis.com/', { muteHttpExceptions: true }).getResponseCode();
+  console.log('Powiadomienia włączone: sprawdzanie co 15 minut. Połączenie z usługą powiadomień: OK (' + code + ').');
 }
 
 // --- co wysyłamy
