@@ -178,7 +178,24 @@ footer { color: var(--muted); font-size: .9rem; }
 @media (prefers-reduced-motion: no-preference) { .tab, .btn, .cell { transition: background-color .15s, color .15s; } }
 
 /* ---- v2: tryby, konto, tygodnie ---- */
-.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px; }
+.mode.urgent { color: var(--empty); }
+.mode.urgent[aria-current="page"] { background: var(--empty); color: #fff; }
+.mode .badge { display: inline-block; min-width: 1.5em; padding: 0 .4em; margin-left: .3em; border-radius: 999px; background: var(--empty); color: #fff; font-size: .8em; line-height: 1.5; }
+.mode.urgent[aria-current="page"] .badge { background: #fff; color: var(--empty); }
+.uday { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.uday > summary { cursor: pointer; padding: 14px 16px; font-weight: 600; display: flex; justify-content: space-between; gap: 10px; list-style: none; }
+.uday > summary::-webkit-details-marker { display: none; }
+.uday > summary::after { content: "▾"; color: var(--muted); }
+.uday[open] > summary::after { content: "▴"; }
+.uday .ulist { display: grid; gap: 8px; padding: 0 12px 12px; }
+.urow { border: 1px solid var(--line); border-left: 6px solid var(--empty); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 8px; }
+.urow.skipped { border-left-color: var(--one); }
+.urow .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.urow .why { font-size: .9rem; color: var(--muted); }
+.urow .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.urow .btns .btn { flex: 1 1 140px; }
+
+.modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px; }
 .mode { font: inherit; font-weight: 600; font-size: .95rem; line-height: 1.25; padding: 12px 6px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; }
 .mode[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
 .mode:focus-visible, .linkbtn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
@@ -212,12 +229,15 @@ thead th small, tfoot th small { display: block; font-weight: 500; font-size: .8
 .btn.danger { border-color: var(--empty); color: var(--empty); background: transparent; }
 .notice { background: var(--one-bg); border-radius: var(--radius); padding: 10px 14px; }
 .dialog p { margin: 0; }
+@media (max-width: 560px) {
+  .modes { grid-template-columns: repeat(2, 1fr); }
+}
 @media (max-width: 420px) {
-  .mode { font-size: .85rem; padding: 12px 2px; }
+  .mode { font-size: .9rem; padding: 12px 4px; }
   .weeknav .btn { padding: 10px; font-size: .95rem; }
 }
 @media print {
-  .modes, .who, .weeknav, .mode-lead, #view-account { display: none !important; }
+  .modes, .who, .weeknav, .mode-lead, #view-account, #view-urgent { display: none !important; }
   thead th small { color: #333; }
 }
 </style>
@@ -236,6 +256,7 @@ thead th small, tfoot th small { display: block; font-weight: 500; font-size: .8
   <p class="demo" id="demo" hidden>Wersja demonstracyjna: liczby są przykładowe, a zapisy i konta działają tylko w tej karcie przeglądarki.</p>
 
   <nav class="modes" aria-label="Rodzaj zapisu">
+    <button type="button" class="mode urgent" data-mode="urgent">Pilne deklaracje<span class="badge" id="urgent-badge" hidden></span></button>
     <button type="button" class="mode" data-mode="once">Zapis jednorazowy</button>
     <button type="button" class="mode" data-mode="standing">Deklaracja stała</button>
     <button type="button" class="mode" data-mode="account">Moje konto</button>
@@ -264,6 +285,7 @@ thead th small, tfoot th small { display: block; font-weight: 500; font-size: .8
     </section>
   </section>
 
+  <section class="view" id="view-urgent" hidden></section>
   <section class="view" id="view-account" hidden></section>
 
   <footer>W razie pytań lub zmiany godziny skontaktuj się z koordynatorem adoracji. Imiona, nazwiska i numery telefonów widzi wyłącznie koordynator.</footer>
@@ -329,6 +351,12 @@ async function apiGet(params) {
   return d;
 }
 async function apiPost(body) {
+  const d = await rawPost(body);
+  // po każdej zmianie zapisów odśwież licznik pilnych braków
+  if (!["login", "me", "register"].includes(body.action)) setTimeout(() => loadUrgent(true), 0);
+  return d;
+}
+async function rawPost(body) {
   if (!live) return demo.post(body);
   // text/plain = bez zapytania wstępnego CORS, którego Apps Script nie obsługuje
   const r = await fetch(CONFIG.sheetUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
@@ -668,7 +696,7 @@ function renderAccount() {
   const v = $("view-account");
   if (!state.session) {
     const p = state.pending;
-    const pendingNote = p ? `<p class="notice">Po zalogowaniu wrócisz do zapisu: <strong>${esc(p.mode === "standing" ? `${DAYS[p.day]}, ${range(p.hour)} (co tydzień)` : `${dateLong(p.date)}, ${range(p.hour)}`)}</strong>.</p>` : "";
+    const pendingNote = p ? `<p class="notice">Po zalogowaniu wrócisz do zapisu: <strong>${esc((p.mode === "standing" || p.kind === "standing") ? `${DAYS[p.mode === "standing" ? p.day : dowOf(p.date)]}, ${range(p.hour)} (co tydzień)` : `${dateLong(p.date)}, ${range(p.hour)}`)}</strong>.</p>` : "";
     v.innerHTML = `${pendingNote}
       <p class="mode-lead">Konto pozwala zadeklarować stałą godzinę, zapisywać się jednorazowo i samemu odwoływać terminy. Logujesz się numerem telefonu i 4-cyfrowym PIN-em.</p>
       <div class="cards">
@@ -768,7 +796,10 @@ function afterLogin(msg) {
   busy = false;
   toast(msg); renderWho();
   const p = state.pending;
-  if (p) {
+  if (p && p.mode === "urgent") {
+    state.pending = null;
+    setMode("urgent", () => openUrgent(p.kind, p.date, p.hour));
+  } else if (p) {
     state.pending = null;
     if (p.mode === "once") state.weekStart = p.weekStart;
     setMode(p.mode, async () => {
@@ -812,17 +843,94 @@ function confirmAction(b) {
   $("dlg-form").addEventListener("submit", e => { e.preventDefault(); doAction(cfg, e.target); });
 }
 
+// ---- Pilne deklaracje: godziny w najbliższych 7 dniach, w których nie ma nikogo z kontem
+let urgentData = null;
+async function loadUrgent(silent) {
+  if (!silent) $("view-urgent").innerHTML = '<p class="loading">Szukam brakujących godzin…</p>';
+  try {
+    const [w, g] = await Promise.all([apiGet({ view: "week", start: todayIso() }), apiGet({})]);
+    state.serverToday = w.today || todayIso(); state.serverHour = w.hour ?? new Date().getHours();
+    urgentData = { days: w.days, grid: g.grid };
+  } catch (e) {
+    if (!silent) $("view-urgent").innerHTML = '<p class="err">Nie udało się wczytać listy. Sprawdź połączenie z internetem.</p><button type="button" class="btn" data-mode="urgent">Spróbuj ponownie</button>';
+    return;
+  }
+  const gaps = urgentGaps();
+  const badge = $("urgent-badge"); badge.textContent = gaps.length; badge.hidden = !gaps.length;
+  if (!silent || state.mode === "urgent") renderUrgent();
+}
+function urgentGaps() {
+  if (!urgentData) return [];
+  const out = [];
+  urgentData.days.forEach(d => (d.declared || d.counts).forEach((n, h) => {
+    if (n === 0 && !isPast(d.date, h)) out.push({ date: d.date, hour: h, noStanding: urgentData.grid[d.dow][h] === 0 });
+  }));
+  return out;
+}
+function renderUrgent() {
+  if (state.mode !== "urgent") return;
+  const gaps = urgentGaps(), v = $("view-urgent");
+  const intro = `<p class="mode-lead"><strong>Tu brakuje osób w najbliższym tygodniu.</strong> To godziny, w których nikt nie jest zadeklarowany${gaps.length ? ` (${gaps.length})` : ""}. Wybierz, czy przyjdziesz jednorazowo, czy będziesz przychodzić na stałe co tydzień. Do zapisu potrzebne jest konto.</p>`;
+  if (!gaps.length) { v.innerHTML = intro + '<p class="notice">W najbliższym tygodniu wszystkie godziny są obsadzone. Dziękujemy!</p>'; return; }
+  const byDay = {};
+  gaps.forEach(g => (byDay[g.date] = byDay[g.date] || []).push(g));
+  v.innerHTML = intro + Object.keys(byDay).map((date, i) => `
+    <details class="uday"${i === 0 ? " open" : ""}>
+      <summary><span>${esc(dateLong(date))}${date === today() ? " (dziś)" : ""}</span><span class="tag">${byDay[date].length} ${byDay[date].length === 1 ? "brak" : byDay[date].length < 5 ? "braki" : "braków"}</span></summary>
+      <div class="ulist">${byDay[date].map(g => `
+        <div class="urow${g.noStanding ? "" : " skipped"}">
+          <div class="top"><span class="time">${range(g.hour)}</span><span class="why">${g.noStanding ? "Brak stałej osoby w tej godzinie" : "Stały uczestnik odwołał ten dzień"}</span></div>
+          <div class="btns">
+            <button type="button" class="btn" data-u-kind="once" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę jednorazowo</button>
+            <button type="button" class="btn ghost" data-u-kind="standing" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę na stałe</button>
+          </div>
+        </div>`).join("")}</div>
+    </details>`).join("");
+}
+function openUrgent(kind, date, hour) {
+  if (busy) return;
+  const day = dowOf(date);
+  const when = kind === "once" ? `${dateLong(date)}, ${range(hour)}` : `${DAYS[day]}, ${range(hour)} (co tydzień, od ${dayMonth(date)})`;
+  const title = kind === "once" ? "Zapis jednorazowy" : "Deklaracja stała";
+  if (!state.session) {
+    state.pending = { mode: "urgent", kind, date, hour };
+    openDialog(`<div style="display:grid;gap:16px">
+      <h2 id="dlg-title">${title}</h2><p class="when">${esc(when)}</p>
+      <p>Pilne deklaracje wymagają konta, żeby koordynator wiedział, kto przyjdzie, i mógł się skontaktować. Zakładasz je raz: imię i nazwisko, numer telefonu i 4-cyfrowy PIN.</p>
+      <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="button" class="btn ghost" data-goto="login">Mam konto</button><button type="button" class="btn" data-goto="register">Załóż konto</button></div></div>`);
+    return;
+  }
+  openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
+    <h2 id="dlg-title">${title}</h2><p class="when">${esc(when)}</p>
+    <p>${kind === "once" ? `Zapisujesz się jako <strong>${esc(state.session.user.name)}</strong> na ten jeden dzień.` : `Deklarujesz się jako <strong>${esc(state.session.user.name)}</strong>. Będziesz przychodzić w każdy ${esc(DAYS[day].toLowerCase())} o tej godzinie. Pojedyncze dni możesz odwołać w „Moje konto”.`}</p>
+    ${statusLine}
+    <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn">${kind === "once" ? "Zapisz się" : "Zadeklaruj"}</button></div></div></form>`);
+  $("dlg-form").addEventListener("submit", e => {
+    e.preventDefault();
+    runBusy(e.target, "Zapisywanie…", async () => {
+      const body = kind === "once" ? { action: "once", token: state.session.token, date, hour } : { action: "declare", token: state.session.token, day, hour };
+      const d = await apiPost(body);
+      if (d.mine) state.mine = d.mine;
+      busy = false; closeDialog(); state.cols = null;
+      renderUrgent();
+      toast(d.restored ? `Przywrócono Twój stały termin: ${when}.` : kind === "once" ? `Zapisano: ${when}. Dziękujemy!` : `Zadeklarowano: ${DAYS[day]}, ${range(hour)}, co tydzień. Dziękujemy!`);
+    });
+  });
+}
+
 // ---- Nawigacja
-const HASH = { once: "jednorazowy", standing: "staly", account: "konto" };
+const HASH = { urgent: "pilne", once: "jednorazowy", standing: "staly", account: "konto" };
 function setMode(mode, then) {
   const changed = state.mode !== mode;
   state.mode = mode;
   if (location.hash.slice(1) !== HASH[mode]) { try { history.replaceState(null, "", "#" + HASH[mode]); } catch {} }
   document.querySelectorAll(".mode").forEach(b => b.setAttribute("aria-current", b.dataset.mode === mode ? "page" : "false"));
-  $("view-schedule").hidden = mode === "account";
+  $("view-schedule").hidden = mode === "account" || mode === "urgent";
   $("view-account").hidden = mode !== "account";
+  $("view-urgent").hidden = mode !== "urgent";
   renderWho();
   if (mode === "account") { renderAccount(); if (state.session) refreshMine(); return; }
+  if (mode === "urgent") { const q = loadUrgent(); if (then) q.then(then); return; }
   if (changed) { state.sel = 0; state.cols = null; }
   const p = !state.cols ? loadSchedule() : Promise.resolve(renderSchedule());
   if (then) p.then(then);
@@ -847,6 +955,7 @@ document.addEventListener("click", e => {
   if (t.closest("#retry")) { loadSchedule(); return; }
   if (t.closest("#prev-week")) { state.weekStart = addDays(state.weekStart, -7); if (state.weekStart < todayIso()) state.weekStart = todayIso(); state.sel = 0; loadSchedule(); return; }
   if (t.closest("#next-week")) { state.weekStart = addDays(state.weekStart, 7); state.sel = 0; loadSchedule(); return; }
+  const u = t.closest("[data-u-kind]"); if (u) { openUrgent(u.dataset.uKind, u.dataset.uDate, +u.dataset.uHour); return; }
   const tab = t.closest(".tab"); if (tab) { state.sel = +tab.dataset.col; renderSchedule(); return; }
   const slot = t.closest("[data-hour]");
   if (slot && !slot.disabled && $("overlay").hidden) openSignup(+slot.dataset.col, +slot.dataset.hour);
@@ -870,6 +979,7 @@ state.session = loadSession();
 const startMode = Object.keys(HASH).find(k => HASH[k] === location.hash.slice(1)) || "once";
 setMode(startMode);
 if (state.session) refreshMine();
+if (startMode !== "urgent") loadUrgent(true);
 </script>
 
 </body>
