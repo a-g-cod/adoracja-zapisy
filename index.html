@@ -365,7 +365,7 @@ const ERRORS = {
   already_standing: "To Twoja stała godzina, w tym dniu już jesteś zapisany.",
   taken: "Ktoś właśnie zapisał się na tę godzinę. Wybierz inną wolną godzinę.",
 };
-const message = e => (e && ERRORS[e.code]) || "Nie udało się. Sprawdź połączenie z internetem i spróbuj ponownie.";
+const message = e => (e && e.detail) || (e && ERRORS[e.code]) || "Nie udało się. Sprawdź połączenie z internetem i spróbuj ponownie.";
 const normPhone = p => { let d = String(p || "").replace(/\D/g, ""); if (d.length === 11 && d.startsWith("48")) d = d.slice(2); return /^\d{9}$/.test(d) ? d : ""; };
 const fmtPhone = p => String(p).replace(/^(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3");
 
@@ -859,16 +859,25 @@ async function renderPush() {
   $("push-form").addEventListener("submit", e => {
     e.preventDefault();
     const form = e.target, reminders = $("p-rem").checked, urgent = $("p-urg").checked;
+    // każdy krok podpisany, żeby w razie błędu było wiadomo, co nie zadziałało
+    const step = async (name, fn) => { try { return await fn(); } catch (e) {
+      if (e instanceof ApiError && ERRORS[e.code]) throw e;
+      const d = new Error(name); d.detail = `Nie udało się włączyć powiadomień (krok: ${name}; ${e && e.code ? "kod " + e.code : (e && (e.name + ": " + e.message)) || e}). Prześlij ten komunikat koordynatorowi.`; throw d; } };
     runBusy(form, "Zapisywanie…", async () => {
-      let { reg, sub } = await currentSub();
+      let { reg, sub } = await step("aplikacja w tle", () => Promise.race([currentSub(), new Promise((_, j) => setTimeout(() => j(new Error("brak odpowiedzi")), 10000))]));
       if (reminders || urgent) {
         if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new ApiError("push_denied");
         if (!sub) {
-          const { key } = await apiGet({ view: "pushkey" });
+          const { key } = await step("klucz z arkusza", () => apiGet({ view: "pushkey" }));
           if (!key) throw new ApiError("push_unavailable");
-          sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) });
+          sub = await step("rejestracja w telefonie", async () => {
+            try { return await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) }); }
+            catch (e) { // stara subskrypcja z innym kluczem: wyczyść i spróbuj raz jeszcze
+              const old = await reg.pushManager.getSubscription(); if (old) { await old.unsubscribe(); return await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) }); }
+              throw e; }
+          });
         }
-        await rawPost({ action: "pushSave", token: state.session.token, endpoint: sub.endpoint, reminders, urgent });
+        await step("zapis w arkuszu", () => rawPost({ action: "pushSave", token: state.session.token, endpoint: sub.endpoint, reminders, urgent }));
         toast("Powiadomienia włączone. Możesz wysłać próbne.");
       } else {
         if (sub) { await rawPost({ action: "pushSave", token: state.session.token, endpoint: sub.endpoint, reminders: false, urgent: false }); await sub.unsubscribe().catch(() => {}); }
