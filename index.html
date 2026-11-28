@@ -595,13 +595,18 @@ function renderSchedule() {
 }
 
 // ---- Okno dialogowe
+// przycisk Wstecz w telefonie: najpierw zamyka okno, potem wraca do poprzedniej zakładki
+const navState = () => { try { return history.state || {}; } catch { return {}; } };
+function histSet(st, push) { try { history[push ? "pushState" : "replaceState"](st, "", "#" + HASH[st.mode]); } catch {} }
 function openDialog(html) {
+  if ($("overlay").hidden && !navState().dlg) histSet({ mode: state.mode, dlg: true }, true);
   $("dialog").innerHTML = html;
   $("overlay").hidden = false;
   const f = $("dialog").querySelector("input:not([type=hidden]), button[type=submit], .btn");
   if (f) f.focus();
 }
-function closeDialog(keepPending) { if (busy) return; $("overlay").hidden = true; $("dialog").innerHTML = ""; if (!keepPending) state.pending = null; }
+function hideDialog(keepPending) { $("overlay").hidden = true; $("dialog").innerHTML = ""; if (!keepPending) state.pending = null; }
+function closeDialog(keepPending) { if (busy) return; hideDialog(keepPending); if (navState().dlg) { try { history.back(); } catch {} } }
 
 async function runBusy(form, label, fn) {
   if (busy) return;
@@ -809,7 +814,7 @@ function afterLogin(msg) {
   const p = state.pending;
   if (p && p.mode === "urgent") {
     state.pending = null;
-    setMode("urgent", () => openUrgent(p.kind, p.date, p.hour));
+    setMode("urgent", () => openUrgent(p.kind, p.date, p.hour), "replace");
   } else if (p) {
     state.pending = null;
     if (p.mode === "once") state.weekStart = p.weekStart;
@@ -818,7 +823,7 @@ function afterLogin(msg) {
       if (ci < 0) return;
       state.sel = ci; renderSchedule();
       openSignup(ci, p.hour);
-    });
+    }, "replace");
   } else renderAccount();
 }
 
@@ -944,10 +949,11 @@ function openUrgent(kind, date, hour) {
 
 // ---- Nawigacja
 const HASH = { urgent: "pilne", once: "jednorazowy", standing: "staly", account: "konto" };
-function setMode(mode, then) {
+function setMode(mode, then, nav = "push") {
   const changed = state.mode !== mode;
   state.mode = mode;
-  if (location.hash.slice(1) !== HASH[mode]) { try { history.replaceState(null, "", "#" + HASH[mode]); } catch {} }
+  // nowa zakładka = nowy wpis w historii; wpis otwartego okna zastępujemy, żeby Wstecz nie wracał do zamkniętego okna
+  if (nav !== "none" && (changed || navState().mode !== mode)) histSet({ mode }, nav === "push" && changed && !navState().dlg);
   document.querySelectorAll(".mode").forEach(b => b.setAttribute("aria-current", b.dataset.mode === mode ? "page" : "false"));
   $("view-schedule").hidden = mode === "account" || mode === "urgent";
   $("view-account").hidden = mode !== "account";
@@ -964,7 +970,10 @@ function renderWho() {
     ? `<span>Zalogowano: <strong>${esc(state.session.user.name)}</strong></span><button type="button" class="linkbtn" data-mode="account">Moje terminy</button><button type="button" class="linkbtn" data-act="logout">Wyloguj</button>`
     : `<span>Nie jesteś zalogowany.</span><button type="button" class="linkbtn" data-goto="login">Zaloguj się</button><button type="button" class="linkbtn" data-goto="register">Załóż konto</button>`;
 }
-function gotoAccount(tab) { state.accountTab = tab; busy = false; closeDialog(true); setMode("account"); }
+function gotoAccount(tab) {
+  state.accountTab = tab; busy = false; hideDialog(true);
+  if (state.mode === "account") { histSet({ mode: "account" }, false); renderAccount(); } else setMode("account");
+}
 
 let toastTimer;
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 4500); }
@@ -986,7 +995,13 @@ document.addEventListener("click", e => {
 });
 $("overlay").addEventListener("click", e => { if (e.target === $("overlay")) closeDialog(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("overlay").hidden) closeDialog(); });
-window.addEventListener("hashchange", () => { const m = Object.keys(HASH).find(k => HASH[k] === location.hash.slice(1)); if (m && m !== state.mode && !busy) setMode(m); });
+window.addEventListener("popstate", () => {
+  if (busy) { histSet({ mode: state.mode, dlg: !$("overlay").hidden }, true); return; }   // w trakcie zapisu nie przerywamy
+  if (!$("overlay").hidden) hideDialog();
+  const st = navState(), m = st.mode || Object.keys(HASH).find(k => HASH[k] === location.hash.slice(1));
+  if (st.dlg) { try { history.back(); } catch {} return; }   // wpis po zamkniętym oknie: cofnij dalej
+  if (m && m !== state.mode) setMode(m, null, "none");
+});
 
 // drukowanie działa na własnej stronie (GitHub Pages), nie w podglądzie osadzonym w ramce
 let framed = true; try { framed = window.top !== window; } catch {}
@@ -1001,7 +1016,7 @@ $("print").addEventListener("click", () => {
 $("demo").hidden = live;
 state.session = loadSession();
 const startMode = Object.keys(HASH).find(k => HASH[k] === location.hash.slice(1)) || "once";
-setMode(startMode);
+setMode(startMode, null, "none"); histSet({ mode: startMode }, false);
 if (state.session) refreshMine();
 if (startMode !== "urgent") loadUrgent(true);
 </script>
