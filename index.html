@@ -206,6 +206,7 @@ footer { color: var(--muted); font-size: .9rem; }
 .uday > summary::-webkit-details-marker { display: none; }
 .uday > summary::after { content: "▾"; color: var(--muted); }
 .uday[open] > summary::after { content: "▴"; }
+.udays { display: grid; gap: 10px; }
 .uday .ulist { display: grid; gap: 8px; padding: 0 12px 12px; }
 .urow { border: 1px solid var(--line); border-left: 6px solid var(--empty); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 8px; }
 .urow.guest { border-left-color: var(--one); background: var(--one-bg); }
@@ -213,6 +214,7 @@ footer { color: var(--muted); font-size: .9rem; }
 .ulegend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .9rem; color: var(--muted); margin: 0 0 10px; }
 .ulegend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--empty); }
 .ulegend span.g::before { background: var(--one); }
+.ulegend span.k::before { background: var(--ok); }
 .urow .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .urow .why { font-size: .9rem; color: var(--muted); }
 .urow .btns { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1014,15 +1016,19 @@ function urgentGaps() {
   }));
   return out;
 }
+// kafle w „Pilnych”: pamiętamy, czy ktoś je rozwinął (domyślnie zwinięte)
+const uOpen = {};
+function tileOpen(key) { if (key in uOpen) return uOpen[key]; try { return localStorage.getItem(key) === "1"; } catch { return false; } }
+function setTileOpen(key, v) { uOpen[key] = v; try { localStorage.setItem(key, v ? "1" : "0"); } catch {} }
+const uLevel = (d, h) => (d.declared || d.counts)[h] > 0 ? "ok" : d.counts[h] > 0 ? "one" : "empty";
 function renderUrgent() {
   if (state.mode !== "urgent") return;
   const gaps = urgentGaps(), v = $("view-urgent");
   const intro = `<p class="mode-lead"><strong>Tu brakuje osób w najbliższym tygodniu.</strong> To godziny, w których nikt nie jest zadeklarowany${gaps.length ? ` (${gaps.length})` : ""}. Wybierz, czy przyjdziesz jednorazowo, czy będziesz przychodzić na stałe co tydzień. Do zapisu potrzebne jest konto.</p>
-    <p class="ulegend"><span>nikogo nie ma</span><span class="g">jest osoba bez rejestracji, brak deklaracji</span></p>`;
-  if (!gaps.length) { v.innerHTML = intro + '<p class="notice">W najbliższym tygodniu wszystkie godziny są obsadzone. Dziękujemy!</p>'; return; }
+    <p class="ulegend"><span>nikogo nie ma</span><span class="g">osoba bez rejestracji, brak deklaracji</span><span class="k">jest osoba z deklaracją</span></p>`;
   const byDay = {};
   gaps.forEach(g => (byDay[g.date] = byDay[g.date] || []).push(g));
-  v.innerHTML = intro + Object.keys(byDay).map((date, i) => `
+  const list = !gaps.length ? '<p class="notice">W najbliższym tygodniu wszystkie godziny są obsadzone. Dziękujemy!</p>' : Object.keys(byDay).map((date, i) => `
     <details class="uday"${i === 0 ? " open" : ""}>
       <summary><span>${esc(dateLong(date))}${date === today() ? " (dziś)" : ""}</span><span class="tag">${byDay[date].length} ${byDay[date].length === 1 ? "brak" : byDay[date].length < 5 ? "braki" : "braków"}</span></summary>
       <div class="ulist">${byDay[date].map(g => `
@@ -1036,6 +1042,43 @@ function renderUrgent() {
           </div>
         </div>`).join("")}</div>
     </details>`).join("");
+  const days = urgentData ? urgentData.days : [];
+  const head = days.map(d => `<th scope="col" title="${esc(dateLong(d.date))}">${SHORT[d.dow]}<small>${dateShort(d.date)}</small></th>`).join("");
+  const table = !days.length ? "" : `<thead><tr><th></th>${head}</tr></thead><tbody>` +
+    Array.from({ length: 24 }, (_, h) => `<tr><th scope="row">${pad(h)}</th>${days.map(d => isPast(d.date, h)
+      ? `<td><button class="cell" disabled aria-label="${esc(dateLong(d.date))} ${range(h)}: minęło">–</button></td>`
+      : `<td><button class="cell ${uLevel(d, h)}" data-u-cell="1" data-u-date="${d.date}" data-u-hour="${h}" aria-label="${esc(dateLong(d.date))} ${range(h)}: ${people(d.counts[h])}">${d.counts[h]}</button></td>`).join("")}</tr>`).join("") +
+    `</tbody><tfoot><tr><th></th>${head}</tr></tfoot>`;
+  v.innerHTML = intro + `
+    <details class="tile" id="u-free-tile"${tileOpen("adoracja.uFreeOpen") ? " open" : ""}>
+      <summary><span class="tile-title">Wolne godziny</span><span class="tile-count">${gaps.length ? `${gaps.length} ${gaps.length === 1 ? "brak" : gaps.length % 10 >= 2 && gaps.length % 10 <= 4 && (gaps.length % 100 < 12 || gaps.length % 100 > 14) ? "braki" : "braków"}` : "wszystkie obsadzone"}</span></summary>
+      <div class="tile-body"><div class="udays">${list}</div></div>
+    </details>
+    <details class="tile tile-week" id="u-week-tile"${tileOpen("adoracja.uWeekOpen") ? " open" : ""}>
+      <summary><span class="tile-title">Harmonogram</span></summary>
+      <div class="tile-body"><p class="lead">Liczba osób na każdą godzinę w najbliższych 7 dniach. Kolor jak na liście. Stuknij pole, aby się zapisać.</p>
+        <div class="week"><table>${table}</table></div></div>
+    </details>`;
+  $("u-free-tile").addEventListener("toggle", e => setTileOpen("adoracja.uFreeOpen", e.target.open));
+  $("u-week-tile").addEventListener("toggle", e => setTileOpen("adoracja.uWeekOpen", e.target.open));
+}
+// stuknięcie pola w harmonogramie „Pilnych”: te same możliwości co na liście
+function openUrgentCell(date, hour) {
+  if (busy || !urgentData) return;
+  const d = urgentData.days.find(x => x.date === date); if (!d) return;
+  const lvl = uLevel(d, hour), decl = (d.declared || d.counts)[hour], all = d.counts[hour];
+  const skippedStanding = decl === 0 && urgentData.grid[d.dow][hour] > 0;
+  const status = lvl === "empty" ? (skippedStanding ? "Stały uczestnik odwołał ten dzień, nikt go nie zastępuje." : "Nikt nie jest zapisany ani zadeklarowany.")
+    : lvl === "one" ? `Zapisana ${people(all)} bez rejestracji, ale brak deklaracji.`
+    : `Zapisane: ${people(all)}${decl < all ? `, w tym z deklaracją: ${decl}` : ""}.`;
+  openDialog(`<div style="display:grid;gap:16px">
+    <h2 id="dlg-title">${esc(dateLong(date))}, ${range(hour)}</h2>
+    <p class="when">${esc(status)}</p>
+    <div class="btns" style="display:grid;gap:10px">
+      <button type="button" class="btn" data-u-kind="once" data-u-date="${date}" data-u-hour="${hour}">Przyjdę jednorazowo</button>
+      ${skippedStanding ? "" : `<button type="button" class="btn ghost" data-u-kind="standing" data-u-date="${date}" data-u-hour="${hour}">Przyjdę na stałe</button>`}
+    </div>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button></div></div>`);
 }
 function openUrgent(kind, date, hour) {
   if (busy) return;
@@ -1112,6 +1155,7 @@ document.addEventListener("click", e => {
   if (t.closest("#prev-week")) { state.weekStart = addDays(state.weekStart, -7); if (state.weekStart < todayIso()) state.weekStart = todayIso(); state.sel = 0; loadSchedule(); return; }
   if (t.closest("#next-week")) { state.weekStart = addDays(state.weekStart, 7); state.sel = 0; loadSchedule(); return; }
   const u = t.closest("[data-u-kind]"); if (u) { openUrgent(u.dataset.uKind, u.dataset.uDate, +u.dataset.uHour); return; }
+  const uc = t.closest("[data-u-cell]"); if (uc) { if (!uc.disabled && $("overlay").hidden) openUrgentCell(uc.dataset.uDate, +uc.dataset.uHour); return; }
   const tab = t.closest(".tab"); if (tab) { state.sel = +tab.dataset.col; renderSchedule(); return; }
   const slot = t.closest("[data-hour]");
   if (slot && !slot.disabled && $("overlay").hidden) openSignup(+slot.dataset.col, +slot.dataset.hour);
