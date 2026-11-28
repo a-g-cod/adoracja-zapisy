@@ -564,8 +564,8 @@ function renderSchedule() {
   const col = cols[sel];
   const anonLimit = once && !state.session ? addDays(today(), ANON_DAYS_AHEAD) : null;
   const live = (c, h) => !(once && (isPast(c.date, h) || (anonLimit && c.date > anonLimit)));
-  // lista dnia pokazuje tylko godziny bez nikogo: zalogowanym zawsze, niezalogowanym w deklaracji stałej; w tabeli można wybrać każdą
-  const onlyEmpty = !!state.session || !once;
+  // lista dnia pokazuje tylko godziny bez nikogo (w obu zakładkach); w tabeli można wybrać każdą
+  const onlyEmpty = true;
   const open = (c, h) => live(c, h) && (!onlyEmpty || c.counts[h] === 0);
   const all = cols.flatMap(c => c.counts.filter((_, h) => live(c, h)));
   const empty = all.filter(n => n === 0).length, one = all.filter(n => n === 1).length;
@@ -578,7 +578,7 @@ function renderSchedule() {
   const label = once ? col.long : DAYS[col.day] + " (co tydzień)";
   const freeHours = col.counts.map((n, h) => h).filter(h => open(col, h));
   $("hours").innerHTML = `<p class="lead" style="font-weight:600;color:var(--ink)">${esc(label)}</p>` + (onlyEmpty
-    ? `<p class="muted">Na liście pokazujemy tylko godziny, w których nikogo jeszcze nie ma${freeHours.length ? ` (${freeHours.length})` : ""}. Na pozostałe zapiszesz się w tabeli tygodnia poniżej.</p>` + (freeHours.length ? "" : '<p class="notice">W tym dniu wszystkie godziny są już obsadzone. Dziękujemy! Możesz dołączyć do dowolnej godziny w tabeli poniżej.</p>')
+    ? `<p class="muted">Na liście pokazujemy tylko godziny, w których nikogo jeszcze nie ma${freeHours.length ? ` (${freeHours.length})` : ""}. Na pozostałe zapiszesz się w tabeli tygodnia poniżej.</p>` + (anonLimit && col.date > anonLimit ? '<p class="notice">Bez konta można zapisać się najwyżej tydzień do przodu. Zaloguj się albo wybierz wcześniejszy dzień.</p>' : freeHours.length ? "" : '<p class="notice">W tym dniu wszystkie godziny są już obsadzone. Dziękujemy! Możesz dołączyć do dowolnej godziny w tabeli poniżej.</p>')
     : "") + col.counts.map((n, h) => (onlyEmpty && !open(col, h)) || (once && isPast(col.date, h)) ? "" : live(col, h)
     ? `<div class="hour is-${level(n)}" data-col="${sel}" data-hour="${h}">
          <span class="time">${range(h)}</span>
