@@ -325,6 +325,7 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
       <section class="week-section" style="display:grid;gap:14px">
         <h2 id="week-title">Cały tydzień</h2>
         <p class="lead" id="week-lead">Liczba osób na każdą godzinę. Kliknij pole, aby się zapisać.</p>
+          <p class="ulegend" id="week-legend"><span>nikogo nie ma</span><span class="g">osoba bez rejestracji, brak deklaracji</span><span class="k">jest osoba z deklaracją</span></p>
         <p class="print-only" id="print-note"></p>
         <button type="button" class="btn ghost print-btn" id="print" hidden>Drukuj harmonogram (A4)</button>
         <div class="week"><table id="week"></table></div>
@@ -597,6 +598,7 @@ function renderSchedule() {
     $("next-week").disabled = !state.session || state.weekStart >= addDays(todayIso(), 7 * (MAX_WEEKS - 1));
     $("next-week").title = state.session ? "" : "Bez konta można zapisać się najwyżej tydzień do przodu";
   }
+  $("week-legend").hidden = !once;
   $("week-title").textContent = once ? "Cały tydzień" : "Cały tydzień (deklaracje stałe)";
   $("week-lead").textContent = state.session ? "Liczba osób na każdą godzinę. Kliknij dowolne pole, aby się zapisać (także tam, gdzie ktoś już jest)." : "Liczba osób na każdą godzinę. Kliknij pole, aby się zapisać.";
   if (state.loadError || !state.cols) {
@@ -619,7 +621,12 @@ function renderSchedule() {
   const all = cols.flatMap(c => c.counts.filter((_, h) => live(c, h)));
   const empty = all.filter(n => n === 0).length, one = all.filter(n => n === 1).length;
   const fc = $("free-count"); fc.textContent = empty ? `${empty} bez nikogo` : "wszystkie obsadzone"; fc.hidden = false;
-  $("summary").innerHTML =
+  if (once) {
+    // te same kolory co w „Pilnych”: czerwony nikt, żółty tylko osoby bez rejestracji, zielony ktoś z deklaracją
+    const lv = cols.flatMap(c => c.counts.map((_, h) => h).filter(h => live(c, h)).map(h => uLevel({ counts: c.all, declared: c.declared }, h)));
+    const nE = lv.filter(x => x === "empty").length, nO = lv.filter(x => x === "one").length;
+    $("summary").innerHTML = `<span class="pill empty">${nE} bez nikogo</span><span class="pill one">${nO} tylko bez rejestracji</span><span class="pill ok">${lv.length - nE - nO} z deklaracją</span>`;
+  } else $("summary").innerHTML =
     `<span class="pill empty">${empty} ${empty === 1 ? "godzina" : "godzin"} bez nikogo</span>` +
     `<span class="pill one">${one} z jedną osobą</span>` +
     `<span class="pill ok">${all.length - empty - one} z 2+ osobami</span>`;
@@ -639,7 +646,7 @@ function renderSchedule() {
   const head = cols.map(c => `<th scope="col" title="${esc(c.long)}">${c.short}${c.sub ? `<small>${c.sub}</small>` : ""}</th>`).join("");
   $("week").innerHTML = `<thead><tr><th></th>${head}</tr></thead><tbody>` +
     Array.from({ length: 24 }, (_, h) => `<tr><th scope="row">${pad(h)}</th>${cols.map((c, i) => live(c, h)
-      ? `<td><button class="cell ${level(c.counts[h])}" data-col="${i}" data-hour="${h}" aria-label="${esc(c.long)} ${range(h)}: ${people(c.counts[h])}">${c.counts[h]}</button></td>`
+      ? `<td><button class="cell ${once ? uLevel({ counts: c.all, declared: c.declared }, h) : level(c.counts[h])}" data-col="${i}" data-hour="${h}" aria-label="${esc(c.long)} ${range(h)}: ${people(c.counts[h])}">${c.counts[h]}</button></td>`
       : `<td><button class="cell" disabled aria-label="${esc(c.long)} ${range(h)}: niedostępne">–</button></td>`).join("")}</tr>`).join("") +
     `</tbody><tfoot><tr><th></th>${head}</tr></tfoot>`;
 }
