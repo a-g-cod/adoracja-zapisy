@@ -208,6 +208,7 @@ footer { color: var(--muted); font-size: .9rem; }
 .uday[open] > summary::after { content: "▴"; }
 .udays { display: grid; gap: 10px; }
 .uday .ulist { display: grid; gap: 8px; padding: 0 12px 12px; }
+#u-free-tile .ulist { display: grid; gap: 8px; }
 .urow { border: 1px solid var(--line); border-left: 6px solid var(--empty); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 8px; }
 .urow.guest { border-left-color: var(--one); background: var(--one-bg); }
 .urow.guest .why { color: var(--ink); }
@@ -1026,12 +1027,17 @@ function renderUrgent() {
   const gaps = urgentGaps(), v = $("view-urgent");
   const intro = `<p class="mode-lead"><strong>Tu brakuje osób w najbliższym tygodniu.</strong> To godziny, w których nikt nie jest zadeklarowany${gaps.length ? ` (${gaps.length})` : ""}. Wybierz, czy przyjdziesz jednorazowo, czy będziesz przychodzić na stałe co tydzień. Do zapisu potrzebne jest konto.</p>
     <p class="ulegend"><span>nikogo nie ma</span><span class="g">osoba bez rejestracji, brak deklaracji</span><span class="k">jest osoba z deklaracją</span></p>`;
-  const byDay = {};
-  gaps.forEach(g => (byDay[g.date] = byDay[g.date] || []).push(g));
-  const list = !gaps.length ? '<p class="notice">W najbliższym tygodniu wszystkie godziny są obsadzone. Dziękujemy!</p>' : Object.keys(byDay).map((date, i) => `
-    <details class="uday"${i === 0 ? " open" : ""}>
-      <summary><span>${esc(dateLong(date))}${date === today() ? " (dziś)" : ""}</span><span class="tag">${byDay[date].length} ${byDay[date].length === 1 ? "brak" : byDay[date].length < 5 ? "braki" : "braków"}</span></summary>
-      <div class="ulist">${byDay[date].map(g => `
+  // pasek dni jak w zapisie jednorazowym; domyślnie pierwszy dzień z brakami
+  const days = urgentData ? urgentData.days : [];
+  const gapsOn = date => gaps.filter(g => g.date === date);
+  if (state.uSel == null || state.uSel >= days.length) state.uSel = Math.max(0, days.findIndex(d => gapsOn(d.date).length));
+  const selDay = days[state.uSel];
+  const tabs = days.map((d, i) => `<button class="tab" role="tab" aria-selected="${i === state.uSel}" aria-label="${esc(dateLong(d.date))}" data-u-day="${i}">${SHORT[d.dow]}<small>${dateShort(d.date)}</small>${gapsOn(d.date).length ? '<span class="dot" aria-hidden="true"></span>' : ""}</button>`).join("");
+  const dayGaps = selDay ? gapsOn(selDay.date) : [];
+  const list = !gaps.length ? '<p class="notice">W najbliższym tygodniu wszystkie godziny są obsadzone. Dziękujemy!</p>' : `
+    <div class="tabs" role="tablist">${tabs}</div>
+    <p class="lead" style="font-weight:600;color:var(--ink)">${esc(dateLong(selDay.date))}${selDay.date === today() ? " (dziś)" : ""}${dayGaps.length ? ` · ${dayGaps.length} ${dayGaps.length === 1 ? "brak" : dayGaps.length % 10 >= 2 && dayGaps.length % 10 <= 4 && (dayGaps.length % 100 < 12 || dayGaps.length % 100 > 14) ? "braki" : "braków"}` : ""}</p>
+    ${!dayGaps.length ? '<p class="notice">W tym dniu wszystkie godziny są obsadzone. Dziękujemy!</p>' : `<div class="ulist">${dayGaps.map(g => `
         <div class="urow${g.guests ? " guest" : ""}">
           <div class="top"><span class="time">${range(g.hour)}</span><span class="why">${g.guests
             ? `Zapisana ${people(g.guests)} bez rejestracji, ale brak deklaracji`
@@ -1040,9 +1046,7 @@ function renderUrgent() {
             <button type="button" class="btn" data-u-kind="once" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę jednorazowo</button>
             ${g.noStanding ? `<button type="button" class="btn ghost" data-u-kind="standing" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę na stałe</button>` : ""}
           </div>
-        </div>`).join("")}</div>
-    </details>`).join("");
-  const days = urgentData ? urgentData.days : [];
+        </div>`).join("")}</div>`}`;
   const head = days.map(d => `<th scope="col" title="${esc(dateLong(d.date))}">${SHORT[d.dow]}<small>${dateShort(d.date)}</small></th>`).join("");
   const table = !days.length ? "" : `<thead><tr><th></th>${head}</tr></thead><tbody>` +
     Array.from({ length: 24 }, (_, h) => `<tr><th scope="row">${pad(h)}</th>${days.map(d => isPast(d.date, h)
@@ -1052,7 +1056,7 @@ function renderUrgent() {
   v.innerHTML = intro + `
     <details class="tile" id="u-free-tile"${tileOpen("adoracja.uFreeOpen") ? " open" : ""}>
       <summary><span class="tile-title">Wolne godziny</span><span class="tile-count">${gaps.length ? `${gaps.length} ${gaps.length === 1 ? "brak" : gaps.length % 10 >= 2 && gaps.length % 10 <= 4 && (gaps.length % 100 < 12 || gaps.length % 100 > 14) ? "braki" : "braków"}` : "wszystkie obsadzone"}</span></summary>
-      <div class="tile-body"><div class="udays">${list}</div></div>
+      <div class="tile-body">${list}</div>
     </details>
     <details class="tile tile-week" id="u-week-tile"${tileOpen("adoracja.uWeekOpen") ? " open" : ""}>
       <summary><span class="tile-title">Harmonogram</span></summary>
@@ -1155,6 +1159,7 @@ document.addEventListener("click", e => {
   if (t.closest("#prev-week")) { state.weekStart = addDays(state.weekStart, -7); if (state.weekStart < todayIso()) state.weekStart = todayIso(); state.sel = 0; loadSchedule(); return; }
   if (t.closest("#next-week")) { state.weekStart = addDays(state.weekStart, 7); state.sel = 0; loadSchedule(); return; }
   const u = t.closest("[data-u-kind]"); if (u) { openUrgent(u.dataset.uKind, u.dataset.uDate, +u.dataset.uHour); return; }
+  const ud = t.closest("[data-u-day]"); if (ud) { state.uSel = +ud.dataset.uDay; renderUrgent(); return; }
   const uc = t.closest("[data-u-cell]"); if (uc) { if (!uc.disabled && $("overlay").hidden) openUrgentCell(uc.dataset.uDate, +uc.dataset.uHour); return; }
   const tab = t.closest(".tab"); if (tab) { state.sel = +tab.dataset.col; renderSchedule(); return; }
   const slot = t.closest("[data-hour]");
