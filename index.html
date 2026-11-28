@@ -906,7 +906,7 @@ function renderUrgent() {
             : g.noStanding ? "Nikt nie jest zapisany ani zadeklarowany" : "Stały uczestnik odwołał ten dzień, nikt go nie zastępuje"}</span></div>
           <div class="btns">
             <button type="button" class="btn" data-u-kind="once" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę jednorazowo</button>
-            <button type="button" class="btn ghost" data-u-kind="standing" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę na stałe</button>
+            ${g.noStanding ? `<button type="button" class="btn ghost" data-u-kind="standing" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę na stałe</button>` : ""}
           </div>
         </div>`).join("")}</div>
     </details>`).join("");
