@@ -5,6 +5,8 @@
  * Zapisy na Adorację – wersja 2: zapisy jednorazowe, konta (telefon + PIN), deklaracje stałe, odwołania.
  * Zakładki tworzą się same. Stara zakładka „Zapisy” zostaje przemianowana na „Deklaracje stałe”.
  * Koordynator może dowolnie edytować i usuwać wiersze (nie zmieniaj tylko kolumn z ID).
+ * Powiadomienia: skrypt łączy się też z usługami powiadomień telefonów (Google/Apple), wysyłając im tylko
+ * techniczne „puknięcie” bez treści. Treść telefon pobiera z tego arkusza.
  */
 const TZ = 'Europe/Warsaw';
 const DAYS = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
@@ -153,6 +155,8 @@ function doGet(e) {
       const start = isDate_(p.start) && p.start >= today_() ? p.start : today_();
       return { days: week_(start), today: today_(), hour: nowHour_() };
     }
+    if (p.view === 'pushkey') return { key: vapid_().pub };
+    if (p.view === 'inbox') return { messages: /^[0-9a-f]{64}$/.test(String(p.k)) ? inbox_(p.k).map(m => ({ id: m.id, title: m.title, body: m.body, url: m.url, tag: m.tag })) : [] };
     return { grid: standingGrid_() };
   });
 }
@@ -260,7 +264,242 @@ function route_(q) {
       sheet_('standing').deleteRow(x.row);
       return { mine: mine_(u.id) };
     }
+    case 'pushSave': {
+      const u = auth_(q.token), ep = String(q.endpoint || '');
+      if (!PUSH_HOSTS.test(ep) || ep.length > 1000) fail_('bad_endpoint');
+      const key = epKey_(ep), rem = !!q.reminders, urg = !!q.urgent;
+      const x = rows_('push').find(({ r }) => r[P.key] === key);
+      if (x) sheet_('push').deleteRow(x.row);
+      if (rem || urg) { append_('push', [now_(), u.id, u.r[U.name], rem ? 'tak' : 'nie', urg ? 'tak' : 'nie', key, ep]); ensureTrigger_(); }
+      return { push: { reminders: rem, urgent: urg } };
+    }
+    case 'pushGet': {
+      const u = auth_(q.token), key = epKey_(String(q.endpoint || ''));
+      const x = rows_('push').find(({ r }) => r[P.key] === key && r[P.user] === u.id);
+      return { push: { reminders: !!x && x.r[P.rem] === 'tak', urgent: !!x && x.r[P.urg] === 'tak' } };
+    }
+    case 'pushTest': {
+      const u = auth_(q.token), key = epKey_(String(q.endpoint || ''));
+      const s = subs_().find(x => x.key === key && x.user === u.id);
+      if (!s) fail_('not_found');
+      const code = deliver_(s, { title: 'Adoracja: próba powiadomienia', body: 'Działa! Tak będą wyglądać przypomnienia o Twoich godzinach.', url: './#konto', tag: 'test' }, 600);
+      if (!(code >= 200 && code < 300)) fail_('push_failed');
+      return {};
+    }
     default:
       fail_('unknown_action');
   }
+}
+
+// =====================================================================
+// ---------- powiadomienia na telefon (Web Push, bez Firebase) ----------
+// Treść powiadomień NIE przechodzi przez Google ani Apple: telefon dostaje tylko „puknięcie”,
+// a tekst pobiera sam z tego arkusza (doGet view=inbox). Wysyłka co 15 minut przez wyzwalacz czasowy.
+// =====================================================================
+const PUSH_SUBJECT = 'https://a-g-cod.github.io/adoracja-zapisy/';
+const PUSH_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(fcm\.googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//i;
+const URGENT_WINDOW_H = 48;      // pilne: luki w najbliższych 48 godzinach
+const URGENT_FROM = 7, URGENT_TO = 21; // pilne wysyłamy tylko między 7:00 a 21:00
+const URGENT_DAILY_MAX = 3;      // najwyżej 3 pilne powiadomienia dziennie na telefon
+const EVENING_HOUR = 19;         // przypomnienie dzień wcześniej od 19:00
+SHEETS.push = { name: 'Powiadomienia', header: ['Data dodania', 'Użytkownik ID', 'Imię i nazwisko', 'Przypomnienia', 'Pilne', 'Klucz', 'Adres telefonu (techniczny)'] };
+const P = { added: 0, user: 1, name: 2, rem: 3, urg: 4, key: 5, ep: 6 };
+
+// --- bajty i kodowanie
+const u8_ = a => Array.from(a, b => (b + 256) % 256);
+const s8_ = a => a.map(b => b > 127 ? b - 256 : b);
+const ascii_ = s => Array.from(String(s), c => c.charCodeAt(0) & 255);
+const sha256b_ = bytes => u8_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s8_(bytes)));
+const hmac_ = (key, data) => u8_(Utilities.computeHmacSha256Signature(s8_(data), s8_(key)));
+const hex_ = bytes => bytes.map(b => ('0' + b.toString(16)).slice(-2)).join('');
+const b64u_ = bytes => Utilities.base64EncodeWebSafe(s8_(bytes)).replace(/=+$/, '');
+const big_ = bytes => BigInt('0x' + (hex_(bytes) || '0'));
+const be32_ = x => { const h = x.toString(16).padStart(64, '0'); const out = []; for (let i = 0; i < 64; i += 2) out.push(parseInt(h.substr(i, 2), 16)); return out; };
+const epKey_ = ep => hex_(sha256b_(ascii_(ep)));
+
+// --- ECDSA P-256 (ES256) do podpisu VAPID
+const EC_ = (() => {
+  const B = BigInt, Z = B(0), ONE = B(1), TWO = B(2), THREE = B(3), FOUR = B(4), EIGHT = B(8);
+  const p = B('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff');
+  const n = B('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
+  const G = [B('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), B('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5'), ONE];
+  const mod = (a, m) => { const r = a % m; return r < Z ? r + m : r; };
+  const pow = (b, e, m) => { let r = ONE; b = mod(b, m); while (e > Z) { if (e & ONE) r = r * b % m; b = b * b % m; e >>= ONE; } return r; };
+  const inv = (a, m) => pow(a, m - TWO, m);
+  function dbl(P) {
+    if (!P) return null; const [X, Y, Zc] = P; if (Y === Z) return null;
+    const d = Zc * Zc % p, g = Y * Y % p, be = X * g % p, al = THREE * mod(X - d, p) * (X + d) % p;
+    const X3 = mod(al * al - EIGHT * be, p), Z3 = mod((Y + Zc) * (Y + Zc) - g - d, p), Y3 = mod(al * (FOUR * be - X3) - EIGHT * g * g, p);
+    return [X3, Y3, Z3];
+  }
+  function add(P, Q) {
+    if (!P) return Q; if (!Q) return P;
+    const [X1, Y1, Z1] = P, [X2, Y2, Z2] = Q;
+    const z1 = Z1 * Z1 % p, z2 = Z2 * Z2 % p, U1 = X1 * z2 % p, U2 = X2 * z1 % p, S1 = Y1 * Z2 * z2 % p, S2 = Y2 * Z1 * z1 % p;
+    const H = mod(U2 - U1, p), r = mod(S2 - S1, p);
+    if (H === Z) return r === Z ? dbl(P) : null;
+    const HH = H * H % p, HHH = H * HH % p, V = U1 * HH % p;
+    const X3 = mod(r * r - HHH - TWO * V, p), Y3 = mod(r * (V - X3) - S1 * HHH, p), Z3 = Z1 * Z2 * H % p;
+    return [X3, Y3, Z3];
+  }
+  function mul(k, P) { let R = null; for (let i = k.toString(2), j = 0; j < i.length; j++) { R = dbl(R); if (i[j] === '1') R = add(R, P); } return R; }
+  function affine(P) { const zi = inv(P[2], p), zi2 = zi * zi % p; return { x: P[0] * zi2 % p, y: P[1] * zi2 % p * zi % p }; }
+  function sign(hash, d) { // RFC 6979 (deterministyczne k)
+    const x = be32_(d), h1 = be32_(mod(big_(hash), n));
+    let V = Array(32).fill(1), K = Array(32).fill(0);
+    K = hmac_(K, V.concat([0], x, h1)); V = hmac_(K, V);
+    K = hmac_(K, V.concat([1], x, h1)); V = hmac_(K, V);
+    for (;;) {
+      V = hmac_(K, V); const k = big_(V);
+      if (k > Z && k < n) {
+        const r = affine(mul(k, G)).x % n;
+        const s = r === Z ? Z : inv(k, n) * mod(big_(hash) + r * d, n) % n;
+        if (r !== Z && s !== Z) return be32_(r).concat(be32_(s));
+      }
+      K = hmac_(K, V.concat([0])); V = hmac_(K, V);
+    }
+  }
+  return { n, G, mul, affine, sign, Z };
+})();
+
+function vapid_() {
+  const props = PropertiesService.getScriptProperties();
+  let d = props.getProperty('VAPID_D'), pub = props.getProperty('VAPID_PUB');
+  if (!d || !pub) {
+    let k = EC_.Z;
+    while (k === EC_.Z) k = big_(sha256b_(ascii_(Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid() + Date.now()))) % EC_.n;
+    const P = EC_.affine(EC_.mul(k, EC_.G));
+    d = k.toString(16); pub = b64u_([4].concat(be32_(P.x), be32_(P.y)));
+    props.setProperty('VAPID_D', d); props.setProperty('VAPID_PUB', pub);
+  }
+  return { d: BigInt('0x' + d), pub };
+}
+function vapidAuth_(endpoint) {
+  const aud = endpoint.match(/^https:\/\/[^/]+/i)[0], v = vapid_();
+  const cache = CacheService.getScriptCache(), ck = 'jwt_' + aud;
+  let jwt = cache.get(ck);
+  if (!jwt) {
+    const enc = o => b64u_(ascii_(JSON.stringify(o)));
+    const input = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: PUSH_SUBJECT });
+    jwt = input + '.' + b64u_(EC_.sign(sha256b_(ascii_(input)), v.d));
+    cache.put(ck, jwt, 6 * 3600);
+  }
+  return 'vapid t=' + jwt + ', k=' + v.pub;
+}
+
+// --- subskrypcje i skrzynka wiadomości
+function subs_() {
+  return rows_('push').map(({ r, row }) => ({ row, user: r[P.user], rem: r[P.rem] === 'tak', urg: r[P.urg] === 'tak', key: r[P.key], ep: r[P.ep] }))
+    .filter(s => s.key && PUSH_HOSTS.test(s.ep));
+}
+function inbox_(key) {
+  let box = []; try { box = JSON.parse(CacheService.getScriptCache().get('inbox_' + key) || '[]'); } catch (e) {}
+  return box.filter(m => m.at > Date.now() - 6 * 3600 * 1000);
+}
+function deliver_(sub, msg, ttl) {
+  const box = inbox_(sub.key);
+  box.push(Object.assign({ id: newId_(), at: Date.now() }, msg));
+  CacheService.getScriptCache().put('inbox_' + sub.key, JSON.stringify(box.slice(-10)), 6 * 3600);
+  let code = 0;
+  try {
+    code = UrlFetchApp.fetch(sub.ep, { method: 'post', payload: '', muteHttpExceptions: true,
+      headers: { Authorization: vapidAuth_(sub.ep), TTL: String(ttl || 3600), Urgency: 'high' } }).getResponseCode();
+  } catch (e) { code = 0; }
+  if (code === 404 || code === 410) { // telefon wyrejestrował powiadomienia: usuń wpis
+    const x = rows_('push').find(({ r }) => r[P.key] === sub.key);
+    if (x) sheet_('push').deleteRow(x.row);
+  }
+  return code;
+}
+function ensureTrigger_() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('PUSH_TRIGGER') === 'ok') return;
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'powiadomienia')) {
+    ScriptApp.newTrigger('powiadomienia').timeBased().everyMinutes(15).create();
+  }
+  props.setProperty('PUSH_TRIGGER', 'ok');
+}
+/** Uruchom raz ręcznie, jeśli powiadomienia nie ruszyły same (Uruchom → wlaczPowiadomienia). */
+function wlaczPowiadomienia() {
+  PropertiesService.getScriptProperties().deleteProperty('PUSH_TRIGGER');
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'powiadomienia').forEach(t => ScriptApp.deleteTrigger(t));
+  ensureTrigger_(); vapid_(); sheet_('push');
+  console.log('Powiadomienia włączone: sprawdzanie co 15 minut.');
+}
+
+// --- co wysyłamy
+const DAYS_LC = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
+const range_ = h => hourLabel_(h) + '–' + hourLabel_((h + 1) % 24);
+const dateLabel_ = d => DAYS_LC[dowOf_(d)] + ' ' + Number(d.slice(8)) + '.' + d.slice(5, 7);
+function slotsOn_(date) {
+  const dow = dowOf_(date), out = [];
+  const skips = new Set(rows_('skips').filter(({ r }) => r[K.date] === date).map(({ r }) => r[K.decl]));
+  rows_('standing').forEach(({ r }) => { const h = hourOf_(r[S.hour]); if (r[S.user] && dayIndex_(r[S.day]) === dow && h >= 0 && h < 24 && !skips.has(r[S.id])) out.push({ uid: r[S.user], hour: h }); });
+  rows_('once').forEach(({ r }) => { const h = hourOf_(r[O.hour]); if (r[O.user] && r[O.date] === date && h >= 0 && h < 24) out.push({ uid: r[O.user], hour: h }); });
+  return out;
+}
+function byUser_(slots) {
+  const m = new Map();
+  slots.forEach(s => { if (!m.has(s.uid)) m.set(s.uid, []); if (!m.get(s.uid).includes(s.hour)) m.get(s.uid).push(s.hour); });
+  m.forEach(v => v.sort((a, b) => a - b));
+  return m;
+}
+
+/** Wywoływane co 15 minut przez wyzwalacz. */
+function powiadomienia() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return;
+  try { tick_(new Date()); } finally { lock.releaseLock(); }
+}
+function tick_(at) {
+  const props = PropertiesService.getScriptProperties();
+  const D = Utilities.formatDate(at, TZ, 'yyyy-MM-dd'), H = Number(Utilities.formatDate(at, TZ, 'H'));
+  const subs = subs_(), sent = [];
+  const send = (flag, uid, msg, ttl) => subs.filter(s => s[flag] && s.user === uid).forEach(s => sent.push([s.key, deliver_(s, msg, ttl)]));
+
+  // 1) wieczorem dzień wcześniej
+  if (H >= EVENING_HOUR && H < 22 && props.getProperty('remEvening') !== D) {
+    props.setProperty('remEvening', D);
+    const T = addDays_(D, 1);
+    byUser_(slotsOn_(T)).forEach((hours, uid) => send('rem', uid,
+      { title: 'Jutro Twoja adoracja', body: `${dateLabel_(T)}, ${hours.map(range_).join(', ')}. Bóg zapłać!`, url: './#konto', tag: 'rem-' + T }, 6 * 3600));
+  }
+  // 2) godzinę przed
+  const nd = H === 23 ? addDays_(D, 1) : D, nh = (H + 1) % 24, hk = nd + '|' + nh;
+  if (props.getProperty('remHour') !== hk) {
+    props.setProperty('remHour', hk);
+    byUser_(slotsOn_(nd).filter(x => x.hour === nh)).forEach((hours, uid) => send('rem', uid,
+      { title: 'Za godzinę Twoja adoracja', body: `${range_(nh)}, kaplica Matki Bożej Różańcowej.`, url: './#konto', tag: 'rem-' + hk }, 3600));
+  }
+  // 3) pilne: godzina, która była obsadzona, a teraz nikogo nie ma (odwołanie lub rezygnacja)
+  const days = week_(D), covered = [], gaps = [];
+  days.forEach((d, i) => d.declared.forEach((n, h) => {
+    const ahead = i * 24 + h - H; // za ile godzin
+    if (ahead < 1) return;
+    const key = d.date + '|' + h;
+    if (n > 0) covered.push(key);
+    else if (ahead <= URGENT_WINDOW_H) gaps.push({ key, date: d.date, hour: h });
+  }));
+  if (H >= URGENT_FROM && H < URGENT_TO) {
+    const prevRaw = props.getProperty('urgentCovered');
+    props.setProperty('urgentCovered', JSON.stringify(covered));
+    if (prevRaw) {
+      const prev = new Set(JSON.parse(prevRaw)), fresh = gaps.filter(g => prev.has(g.key));
+      if (fresh.length) {
+        const caps = JSON.parse(props.getProperty('urgentCaps') || '{}');
+        if (caps.date !== D) { caps.date = D; caps.n = {}; }
+        const list = fresh.slice(0, 3).map(g => `${dateLabel_(g.date)}, ${range_(g.hour)}`).join('; ') + (fresh.length > 3 ? ' i inne' : '');
+        const msg = fresh.length === 1
+          ? { title: 'Pilne: brak osoby na adoracji', body: `${list}. Nikt nie jest zadeklarowany. Możesz przyjść?`, url: './#pilne', tag: 'urg-' + fresh[0].key }
+          : { title: `Pilne: ${fresh.length} godziny bez nikogo`, body: `${list}. Możesz pomóc?`, url: './#pilne', tag: 'urg-' + D + '-' + H };
+        // nie powiadamiamy osoby, która sama odwołała tę godzinę
+        const own = new Set(rows_('skips').filter(({ r }) => fresh.some(g => g.date === r[K.date] && g.hour === hourOf_(r[K.hour]))).map(({ r }) => r[K.user]));
+        subs.filter(s => s.urg && !(fresh.length === 1 && own.has(s.user)) && (caps.n[s.key] || 0) < URGENT_DAILY_MAX).forEach(s => {
+          caps.n[s.key] = (caps.n[s.key] || 0) + 1; sent.push([s.key, deliver_(s, msg, 3 * 3600)]);
+        });
+        props.setProperty('urgentCaps', JSON.stringify(caps));
+      }
+    }
+  } else if (!props.getProperty('urgentCovered')) props.setProperty('urgentCovered', JSON.stringify(covered));
+  return sent;
 }

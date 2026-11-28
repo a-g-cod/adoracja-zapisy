@@ -235,6 +235,8 @@ thead th small, tfoot th small { display: block; font-weight: 500; font-size: .8
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
 .card h2 { font-size: 1.2rem; }
 .card form { display: grid; gap: 14px; }
+label.check { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; cursor: pointer; }
+label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
 .items { display: grid; gap: 10px; }
 .item { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 10px; }
 .item .title { font-weight: 600; }
@@ -346,6 +348,10 @@ const ANON_DAYS_AHEAD = 6; // bez konta: dziś + 6 dni
 // ---- Komunikaty błędów
 class ApiError extends Error { constructor(code) { super(code); this.code = code; } }
 const ERRORS = {
+  push_unavailable: "Powiadomienia jeszcze nie działają: koordynator musi zaktualizować skrypt arkusza.",
+  push_denied: "Telefon nie pozwolił na powiadomienia. Zezwól na nie, gdy telefon zapyta, albo w ustawieniach strony.",
+  push_failed: "Nie udało się wysłać próbnego powiadomienia. Wyłącz i włącz powiadomienia ponownie.",
+  bad_endpoint: "Ta przeglądarka używa nieobsługiwanej usługi powiadomień. Spróbuj w Chrome.",
   phone_exists: "Ten numer telefonu ma już konto. Zaloguj się.",
   bad_login: "Nieprawidłowy numer telefonu lub PIN.",
   locked: "Zbyt wiele nieudanych prób. Spróbuj ponownie za 15 minut.",
@@ -806,12 +812,77 @@ function renderAccount() {
     <div class="cards">
       <section class="card"><h2>Moja deklaracja stała</h2><div class="items">${standing}</div></section>
       <section class="card"><h2>Moje zapisy jednorazowe</h2><div class="items">${once}</div></section>
+      <section class="card" id="card-push"><h2>Powiadomienia na telefonie</h2><div id="push-box"><p class="loading">Sprawdzam…</p></div></section>
       <section class="card"><h2>Moje dane</h2>
         <p><strong>${esc(u.name)}</strong><br><span class="muted">tel. ${esc(fmtPhone(u.phone))}${u.email ? `<br>${esc(u.email)}` : ""}</span></p>
         <p class="muted">Aby zmienić dane lub PIN, skontaktuj się z koordynatorem.</p>
         <button type="button" class="btn ghost" data-act="logout">Wyloguj się</button>
       </section>
     </div>`;
+  renderPush();
+}
+
+// ---- Powiadomienia na telefonie (przypomnienia o moich godzinach + pilne braki)
+const pushSupported = () => live && !framed && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const b64uBytes = s => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function currentSub() { const reg = await navigator.serviceWorker.ready; return { reg, sub: await reg.pushManager.getSubscription() }; }
+async function renderPush() {
+  const box = $("push-box"); if (!box || !state.session) return;
+  if (!pushSupported()) {
+    box.innerHTML = !live || framed ? '<p class="muted">W wersji demonstracyjnej powiadomienia nie działają. Zadziałają w aplikacji na telefonie.</p>'
+      : isIos() && !isStandalone() ? '<p class="muted">Na iPhonie powiadomienia działają w aplikacji dodanej do ekranu: stuknij <strong>Udostępnij</strong>, potem <strong>Do ekranu początkowego</strong>. Otwórz zapisy z nowej ikony i wróć tutaj.</p>'
+      : '<p class="muted">Ta przeglądarka nie obsługuje powiadomień. Na Androidzie otwórz zapisy w Chrome.</p>';
+    return;
+  }
+  if (Notification.permission === "denied") {
+    box.innerHTML = '<p class="muted">Powiadomienia dla tej strony są zablokowane w telefonie. Aby je odblokować, w Chrome stuknij ikonę obok adresu strony (albo przytrzymaj ikonę aplikacji → Informacje o aplikacji) i włącz <strong>Powiadomienia</strong>. Potem odśwież stronę.</p>';
+    return;
+  }
+  let prefs = { reminders: false, urgent: false }, sub = null;
+  try {
+    sub = (await currentSub()).sub;
+    if (sub) prefs = (await rawPost({ action: "pushGet", token: state.session.token, endpoint: sub.endpoint })).push;
+  } catch (e) {}
+  if (!$("push-box")) return;
+  const on = prefs.reminders || prefs.urgent;
+  $("push-box").innerHTML = `
+    <form id="push-form">
+      <p class="muted">Powiadomienie pojawi się na tym telefonie, nawet gdy zapisy są zamknięte.</p>
+      <label class="check"><input type="checkbox" id="p-rem"${prefs.reminders ? " checked" : ""}><span><strong>Przypomnienia o moich godzinach</strong><br><span class="muted">wieczorem dzień wcześniej i godzinę przed</span></span></label>
+      <label class="check"><input type="checkbox" id="p-urg"${prefs.urgent ? " checked" : ""}><span><strong>Pilne braki</strong><br><span class="muted">gdy ktoś odwoła godzinę w najbliższych 2 dniach (7:00–21:00, najwyżej 3 dziennie)</span></span></label>
+      ${statusLine}
+      <button type="submit" class="btn">${on ? "Zapisz ustawienia" : "Włącz powiadomienia"}</button>
+      ${on ? '<button type="button" class="btn ghost" id="push-test">Wyślij próbne powiadomienie</button>' : ""}
+    </form>`;
+  $("push-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const form = e.target, reminders = $("p-rem").checked, urgent = $("p-urg").checked;
+    runBusy(form, "Zapisywanie…", async () => {
+      let { reg, sub } = await currentSub();
+      if (reminders || urgent) {
+        if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new ApiError("push_denied");
+        if (!sub) {
+          const { key } = await apiGet({ view: "pushkey" });
+          if (!key) throw new ApiError("push_unavailable");
+          sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) });
+        }
+        await rawPost({ action: "pushSave", token: state.session.token, endpoint: sub.endpoint, reminders, urgent });
+        toast("Powiadomienia włączone. Możesz wysłać próbne.");
+      } else {
+        if (sub) { await rawPost({ action: "pushSave", token: state.session.token, endpoint: sub.endpoint, reminders: false, urgent: false }); await sub.unsubscribe().catch(() => {}); }
+        toast("Powiadomienia wyłączone.");
+      }
+      setTimeout(renderPush, 0);
+    });
+  });
+  const t = $("push-test");
+  if (t) t.addEventListener("click", () => runBusy($("push-form"), "Wysyłanie…", async () => {
+    const { sub } = await currentSub(); if (!sub) throw new ApiError("not_found");
+    await rawPost({ action: "pushTest", token: state.session.token, endpoint: sub.endpoint });
+    toast("Wysłano. Powiadomienie powinno pojawić się za kilka sekund.");
+  }));
 }
 
 async function refreshMine() {
@@ -1050,7 +1121,7 @@ $("print").addEventListener("click", () => {
   });
   $("install-later").addEventListener("click", () => { box.hidden = true; try { localStorage.setItem("adoracja.installLater", Date.now() + 14 * 864e5); } catch {} });
 })();
-if (live && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (live && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js?api=" + encodeURIComponent(CONFIG.sheetUrl)).catch(() => {});
 
 // ---- Start
 $("demo").hidden = live;
