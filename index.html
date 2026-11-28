@@ -598,7 +598,9 @@ function renderSchedule() {
     $("next-week").disabled = !state.session || state.weekStart >= addDays(todayIso(), 7 * (MAX_WEEKS - 1));
     $("next-week").title = state.session ? "" : "Bez konta można zapisać się najwyżej tydzień do przodu";
   }
-  $("week-legend").hidden = !once;
+  // legenda: w deklaracji stałej nie ma osób bez rejestracji, więc tylko czerwony i zielony
+  $("week-legend").querySelector(".g").hidden = !once;
+  $("week-legend").querySelector(".k").textContent = once ? "jest osoba z deklaracją" : "jest osoba z deklaracją stałą";
   $("week-title").textContent = once ? "Cały tydzień" : "Cały tydzień (deklaracje stałe)";
   $("week-lead").textContent = state.session ? "Liczba osób na każdą godzinę. Kliknij dowolne pole, aby się zapisać (także tam, gdzie ktoś już jest)." : "Liczba osób na każdą godzinę. Kliknij pole, aby się zapisać.";
   if (state.loadError || !state.cols) {
@@ -628,10 +630,8 @@ function renderSchedule() {
     const lv = cols.flatMap(c => c.counts.map((_, h) => h).filter(h => live(c, h)).map(h => uLevel({ counts: c.all, declared: c.declared }, h)));
     const nE = lv.filter(x => x === "empty").length, nO = lv.filter(x => x === "one").length;
     $("summary").innerHTML = `<span class="pill empty">${nE} bez nikogo</span><span class="pill one">${nO} tylko bez rejestracji</span><span class="pill ok">${lv.length - nE - nO} z deklaracją</span>`;
-  } else $("summary").innerHTML =
-    `<span class="pill empty">${empty} ${empty === 1 ? "godzina" : "godzin"} bez nikogo</span>` +
-    `<span class="pill one">${one} z jedną osobą</span>` +
-    `<span class="pill ok">${all.length - empty - one} z 2+ osobami</span>`;
+  } else $("summary").innerHTML = // deklaracje stałe: tylko osoby z deklaracją, więc bez żółtego
+    `<span class="pill empty">${empty} bez nikogo</span><span class="pill ok">${all.length - empty} z deklaracją</span>`;
   $("tabs").innerHTML = cols.map((c, i) =>
     `<button class="tab" role="tab" aria-selected="${i === sel}" aria-label="${esc(c.long)}" data-col="${i}">${c.short}${c.sub ? `<small>${c.sub}</small>` : ""}${c.counts.some((n, h) => n === 0 && live(c, h)) ? '<span class="dot" aria-hidden="true"></span>' : ""}</button>`).join("");
   const label = once ? col.long : DAYS[col.day] + " (co tydzień)";
@@ -639,7 +639,7 @@ function renderSchedule() {
   $("hours").innerHTML = `<p class="lead" style="font-weight:600;color:var(--ink)">${esc(label)}</p>` + (onlyEmpty
     ? `<p class="muted">Na liście pokazujemy tylko godziny, w których nikogo jeszcze nie ma${freeHours.length ? ` (${freeHours.length})` : ""}. Na pozostałe zapiszesz się w tabeli tygodnia poniżej.</p>` + (anonLimit && col.date > anonLimit ? '<p class="notice">Bez konta można zapisać się najwyżej tydzień do przodu. Zaloguj się albo wybierz wcześniejszy dzień.</p>' : freeHours.length ? "" : '<p class="notice">W tym dniu wszystkie godziny są już obsadzone. Dziękujemy! Możesz dołączyć do dowolnej godziny w tabeli poniżej.</p>')
     : "") + col.counts.map((n, h) => (onlyEmpty && !open(col, h)) || (once && isPast(col.date, h)) ? "" : live(col, h)
-    ? `<div class="hour is-${once ? uLevel({ counts: col.all, declared: col.declared }, h) : level(n)}" data-col="${sel}" data-hour="${h}">
+    ? `<div class="hour is-${once ? uLevel({ counts: col.all, declared: col.declared }, h) : n ? "ok" : "empty"}" data-col="${sel}" data-hour="${h}">
          <span class="time">${range(h)}</span>
          <span class="count">${n === 0 ? "Nikt jeszcze nie jest zapisany" : once && col.declared[h] === 0 ? `Same osoby bez rejestracji: <strong>${people(n)}</strong>` : `Zapisane: <strong>${people(n)}</strong>`}</span>
          <button class="btn${n >= 2 ? " ghost" : ""}" data-col="${sel}" data-hour="${h}">Zapisz się</button>
@@ -648,7 +648,7 @@ function renderSchedule() {
   const head = cols.map(c => `<th scope="col" title="${esc(c.long)}">${c.short}${c.sub ? `<small>${c.sub}</small>` : ""}</th>`).join("");
   $("week").innerHTML = `<thead><tr><th></th>${head}</tr></thead><tbody>` +
     Array.from({ length: 24 }, (_, h) => `<tr><th scope="row">${pad(h)}</th>${cols.map((c, i) => live(c, h)
-      ? `<td><button class="cell ${once ? uLevel({ counts: c.all, declared: c.declared }, h) : level(c.counts[h])}" data-col="${i}" data-hour="${h}" aria-label="${esc(c.long)} ${range(h)}: ${people(c.counts[h])}">${c.counts[h]}</button></td>`
+      ? `<td><button class="cell ${once ? uLevel({ counts: c.all, declared: c.declared }, h) : c.counts[h] ? "ok" : "empty"}" data-col="${i}" data-hour="${h}" aria-label="${esc(c.long)} ${range(h)}: ${people(c.counts[h])}">${c.counts[h]}</button></td>`
       : `<td><button class="cell" disabled aria-label="${esc(c.long)} ${range(h)}: niedostępne">–</button></td>`).join("")}</tr>`).join("") +
     `</tbody><tfoot><tr><th></th>${head}</tr></tfoot>`;
 }
