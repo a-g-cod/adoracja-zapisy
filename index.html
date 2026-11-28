@@ -516,8 +516,8 @@ function renderSchedule() {
   const col = cols[sel];
   const anonLimit = once && !state.session ? addDays(today(), ANON_DAYS_AHEAD) : null;
   const live = (c, h) => !(once && (isPast(c.date, h) || (anonLimit && c.date > anonLimit)));
-  // zalogowani: lista dnia pokazuje tylko godziny bez nikogo; w tabeli można wybrać każdą
-  const onlyEmpty = !!state.session;
+  // lista dnia pokazuje tylko godziny bez nikogo: zalogowanym zawsze, niezalogowanym w deklaracji stałej; w tabeli można wybrać każdą
+  const onlyEmpty = !!state.session || !once;
   const open = (c, h) => live(c, h) && (!onlyEmpty || c.counts[h] === 0);
   const all = cols.flatMap(c => c.counts.filter((_, h) => live(c, h)));
   const empty = all.filter(n => n === 0).length, one = all.filter(n => n === 1).length;
