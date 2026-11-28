@@ -31,6 +31,9 @@
   --empty: #c0392b;  --empty-bg: #fdecea;
   --one: #9a6a00;    --one-bg: #fff4d6;
   --ok: #1d7a4a;     --ok-bg: #e3f5ea;
+  --skip: #c25a00;   --skip-bg: #ffe9d6;     /* pomarańczowy: odwołany stały termin */
+  --gone: #26262b;   --gone-bg: #2e2e34; --gone-ink: #ffffff; --gone-line: #2e2e34;  /* czarny: rezygnacja ze stałej */
+  --on-strong: #ffffff;  /* napis na pełnym kolorze */
   --font: "Lexend", "Segoe UI", system-ui, sans-serif;
   --radius: 12px;
 }
@@ -39,6 +42,7 @@
     --bg: #0f1324; --surface: #181e35; --ink: #eef0f8; --muted: #a3abc8; --line: #2b3354;
     --accent: #8fa8ff; --accent-ink: #0f1324; --gold: #e2b54a;
     --empty: #ff8a7a; --empty-bg: #3a1c1c; --one: #f2c14e; --one-bg: #3a2f12; --ok: #6fd39c; --ok-bg: #14321f;
+    --skip: #ffa45c; --skip-bg: #3d2613; --gone: #e6e8f0; --gone-bg: #050507; --gone-ink: #ffffff; --gone-line: #8a91ad; --on-strong: #0f1324;
     color-scheme: dark;
   }
 }
@@ -46,6 +50,7 @@
   --bg: #0f1324; --surface: #181e35; --ink: #eef0f8; --muted: #a3abc8; --line: #2b3354;
   --accent: #8fa8ff; --accent-ink: #0f1324; --gold: #e2b54a;
   --empty: #ff8a7a; --empty-bg: #3a1c1c; --one: #f2c14e; --one-bg: #3a2f12; --ok: #6fd39c; --ok-bg: #14321f;
+    --skip: #ffa45c; --skip-bg: #3d2613; --gone: #e6e8f0; --gone-bg: #050507; --gone-ink: #ffffff; --gone-line: #8a91ad; --on-strong: #0f1324;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -84,6 +89,8 @@ header { display: grid; gap: 8px; }
 .pill.empty { background: var(--empty-bg); color: var(--empty); }
 .pill.one { background: var(--one-bg); color: var(--one); }
 .pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.skip { background: var(--skip-bg); color: var(--skip); }
+.pill.gone { background: var(--gone-bg); color: var(--gone-ink); }
 
 .tabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .tab {
@@ -104,6 +111,8 @@ header { display: grid; gap: 8px; }
 .hour.is-empty { border-left: 6px solid var(--empty); }
 .hour.is-one { border-left: 6px solid var(--one); }
 .hour.is-ok { border-left: 6px solid var(--ok); }
+.hour.is-skip { border-left: 6px solid var(--skip); }
+.hour.is-gone { border-left: 6px solid var(--gone-line); }
 .time { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 1.1rem; min-width: 7.5ch; }
 .count { color: var(--muted); font-size: .95rem; }
 .count strong { color: var(--ink); }
@@ -113,6 +122,16 @@ header { display: grid; gap: 8px; }
   border: 2px solid var(--accent); background: var(--accent); color: var(--accent-ink); white-space: nowrap;
 }
 .btn.ghost { background: transparent; color: var(--accent); }
+/* kolory akcji: zielony = konto, deklaracja, zapis z kontem; żółty = zapis bez rejestracji;
+   pomarańczowy = odwołanie stałego terminu; czarny = rezygnacja ze stałej; czerwony = odwołanie zapisu jednorazowego */
+.btn.go    { --c: var(--ok);    --c-ink: var(--on-strong); }
+.btn.guest { --c: var(--one);   --c-ink: var(--on-strong); }
+.btn.skip  { --c: var(--skip);  --c-ink: var(--on-strong); }
+.btn.red   { --c: var(--empty); --c-ink: var(--on-strong); }
+.btn.gone  { --c: var(--gone-bg); --c-ink: var(--gone-ink); }
+.btn:is(.go, .guest, .skip, .red, .gone) { background: var(--c); border-color: var(--c); color: var(--c-ink); }
+.btn.gone { border-color: var(--gone-line); }
+.btn.ghost:is(.go, .guest, .skip, .red) { background: transparent; color: var(--c); }
 
 .week { overflow: clip; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 table { border-collapse: collapse; width: 100%; min-width: 320px; font-variant-numeric: tabular-nums; }
@@ -124,6 +143,8 @@ tbody th { color: var(--muted); font-weight: 500; text-align: right; padding-rig
 .cell.empty { background: var(--empty-bg); color: var(--empty); }
 .cell.one { background: var(--one-bg); color: var(--one); }
 .cell.ok { background: var(--ok-bg); color: var(--ok); }
+.cell.skip { background: var(--skip-bg); color: var(--skip); }
+.cell.gone { background: var(--gone-bg); color: var(--gone-ink); box-shadow: inset 0 0 0 1px var(--gone-line); }
 
 /* in-page dialog */
 .overlay { position: fixed; inset: 0; background: rgb(10 14 30 / .55); display: grid; place-items: center; padding: 16px; z-index: 20; }
@@ -180,7 +201,8 @@ footer { color: var(--muted); font-size: .9rem; }
 @media print {
   @page { size: A4 portrait; margin: 12mm; }
   :root { --bg:#fff; --surface:#fff; --ink:#000; --muted:#333; --line:#999;
-    --empty:#000; --empty-bg:#e6e6e6; --one:#000; --one-bg:#f4f4f4; --ok:#000; --ok-bg:#fff; color-scheme: light; }
+    --empty:#000; --empty-bg:#e6e6e6; --one:#000; --one-bg:#f4f4f4; --ok:#000; --ok-bg:#fff;
+    --skip:#000; --skip-bg:#d9d9d9; --gone:#000; --gone-bg:#555; --gone-ink:#fff; --gone-line:#555; color-scheme: light; }
   body { font-size: 11pt; padding: 0; }
   .wrap { gap: 10px; max-width: none; }
   .hero { background: none; color: #000; padding: 0; display: block; }
@@ -197,10 +219,13 @@ footer { color: var(--muted); font-size: .9rem; }
 @media (prefers-reduced-motion: no-preference) { .tab, .btn, .cell { transition: background-color .15s, color .15s; } }
 
 /* ---- v2: tryby, konto, tygodnie ---- */
-.mode.urgent { color: var(--empty); }
-.mode.urgent[aria-current="page"] { background: var(--empty); color: #fff; }
+.mode.urgent { --c: var(--empty); }
+.mode.go { --c: var(--ok); }
+.mode.guest { --c: var(--one); }
+.mode:is(.urgent, .go, .guest) { color: var(--c); box-shadow: inset 6px 0 0 var(--c); }
+.mode:is(.urgent, .go, .guest)[aria-current="page"] { background: var(--c); color: var(--on-strong); box-shadow: none; }
 .mode .badge { display: inline-block; min-width: 1.5em; padding: 0 .4em; margin-left: .3em; border-radius: 999px; background: var(--empty); color: #fff; font-size: .8em; line-height: 1.5; }
-.mode.urgent[aria-current="page"] .badge { background: #fff; color: var(--empty); }
+.mode.urgent[aria-current="page"] .badge { background: var(--on-strong); color: var(--empty); }
 .uday { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
 .uday > summary { cursor: pointer; padding: 14px 16px; font-weight: 600; display: flex; justify-content: space-between; gap: 10px; list-style: none; }
 .uday > summary::-webkit-details-marker { display: none; }
@@ -212,10 +237,15 @@ footer { color: var(--muted); font-size: .9rem; }
 .urow { border: 1px solid var(--line); border-left: 6px solid var(--empty); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 8px; }
 .urow.guest { border-left-color: var(--one); background: var(--one-bg); }
 .urow.guest .why { color: var(--ink); }
+.urow.skip { border-left-color: var(--skip); background: var(--skip-bg); }
+.urow.gone { border-left-color: var(--gone-line); }
+.urow.skip .why, .urow.gone .why { color: var(--ink); }
 .ulegend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .9rem; color: var(--muted); margin: 0 0 10px; }
 .ulegend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--empty); }
 .ulegend span.g::before { background: var(--one); }
 .ulegend span.k::before { background: var(--ok); }
+.ulegend span.s::before { background: var(--skip); }
+.ulegend span.x::before { background: var(--gone-bg); box-shadow: inset 0 0 0 1px var(--gone-line); }
 .urow .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .urow .why { font-size: .9rem; color: var(--muted); }
 .urow .btns { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -311,9 +341,9 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
 
   <nav class="modes" aria-label="Rodzaj zapisu">
     <div class="bar" data-bar="urgent"><button type="button" class="mode urgent" data-mode="urgent" aria-expanded="false">Pilne deklaracje<span class="badge" id="urgent-badge" hidden></span></button><div class="bar-body" hidden></div></div>
-    <div class="bar" data-bar="once"><button type="button" class="mode" data-mode="once" aria-expanded="false">Zapis jednorazowy</button><div class="bar-body" hidden></div></div>
-    <div class="bar" data-bar="standing"><button type="button" class="mode" data-mode="standing" aria-expanded="false">Deklaracja stała</button><div class="bar-body" hidden></div></div>
-    <div class="bar" data-bar="account"><button type="button" class="mode" data-mode="account" aria-expanded="false">Moje konto</button><div class="bar-body" hidden></div></div>
+    <div class="bar" data-bar="once"><button type="button" class="mode guest" data-mode="once" aria-expanded="false">Zapis jednorazowy</button><div class="bar-body" hidden></div></div>
+    <div class="bar" data-bar="standing"><button type="button" class="mode go" data-mode="standing" aria-expanded="false">Deklaracja stała</button><div class="bar-body" hidden></div></div>
+    <div class="bar" data-bar="account"><button type="button" class="mode go" data-mode="account" aria-expanded="false">Moje konto</button><div class="bar-body" hidden></div></div>
   </nav>
   <p class="who" id="who" hidden></p>
 
@@ -341,7 +371,7 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
       <section class="week-section" style="display:grid;gap:14px">
         <h2 id="week-title">Cały tydzień</h2>
         <p class="lead" id="week-lead">Liczba osób na każdą godzinę. Kliknij pole, aby się zapisać.</p>
-          <p class="ulegend" id="week-legend"><span>nikogo nie ma</span><span class="g">same osoby bez rejestracji (brak deklaracji)</span><span class="k">jest osoba z deklaracją</span></p>
+          <p class="ulegend" id="week-legend"></p>
         <p class="print-only" id="print-note"></p>
         <button type="button" class="btn ghost print-btn" id="print" hidden>Drukuj harmonogram (A4)</button>
         <div class="week"><table id="week"></table></div>
@@ -436,13 +466,19 @@ async function rawPost(body) {
 
 // Tryb demo: ta sama logika co w arkuszu, ale w pamięci przeglądarki
 const demo = (() => {
-  const db = { users: [], standing: [], once: [], skips: [] };
+  const db = { users: [], standing: [], once: [], skips: [], gone: [] };
   let seq = 1; const id = () => "d" + (seq++);
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   for (let d = 0; d < 7; d++) for (let h = 0; h < 24; h++) {
     const night = h < 6 || h >= 23, n = Math.max(0, Math.round((night ? 0.5 : 1.8 + (d >= 5 ? .6 : 0)) + (rnd() - .5) * 2.2));
     for (let i = 0; i < n; i++) db.standing.push({ id: id(), day: d, hour: h, user: "" });
   }
+  // przykłady do kolorów: jedna niedawna rezygnacja (czarny) i jedno odwołanie stałego terminu (pomarańczowy)
+  { const t = todayIso(), d1 = addDays(t, 1), d2 = addDays(t, 2);
+    db.standing = db.standing.filter(s => !(s.day === dowOf(d1) && s.hour === 15) && !(s.day === dowOf(d2) && s.hour === 16));
+    db.gone.push({ day: dowOf(d1), hour: 15, date: addDays(t, -3) });
+    const s = { id: id(), day: dowOf(d2), hour: 16, user: "" }; db.standing.push(s); db.skips.push({ decl: s.id, date: d2 }); }
+  const GONE_DAYS = 28;
   const fail = c => { throw new ApiError(c); };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const nowHour = () => new Date().getHours();
@@ -462,15 +498,19 @@ const demo = (() => {
     if (p.view !== "week") {
       const grid = DAYS.map(() => Array(24).fill(0));
       db.standing.forEach(s => grid[s.day][s.hour]++);
-      return { ok: true, grid };
+      const gone = DAYS.map(() => Array(24).fill(0)), from = addDays(todayIso(), -GONE_DAYS);
+      db.gone.forEach(g => { if (g.date >= from) gone[g.day][g.hour]++; });
+      return { ok: true, grid, gone };
     }
     const start = p.start && p.start >= todayIso() ? p.start : todayIso();
     const skip = new Set(db.skips.map(k => k.date + "|" + k.decl));
     const days = Array.from({ length: 7 }, (_, i) => {
       const date = addDays(start, i), dow = dowOf(date), counts = Array(24).fill(0), declared = Array(24).fill(0);
-      db.standing.forEach(s => { if (s.day === dow && !skip.has(date + "|" + s.id)) { counts[s.hour]++; declared[s.hour]++; } });
+      const skipped = Array(24).fill(0), withdrawn = Array(24).fill(0);
+      db.standing.forEach(s => { if (s.day !== dow) return; if (skip.has(date + "|" + s.id)) skipped[s.hour]++; else { counts[s.hour]++; declared[s.hour]++; } });
       db.once.forEach(o => { if (o.date === date) { counts[o.hour]++; if (o.user) declared[o.hour]++; } });
-      return { date, dow, counts, declared };
+      db.gone.forEach(g => { if (g.day === dow && date >= g.date && date <= addDays(g.date, GONE_DAYS)) withdrawn[g.hour]++; });
+      return { date, dow, counts, declared, skipped, withdrawn };
     });
     return { ok: true, days, today: todayIso(), hour: nowHour() };
   }
@@ -534,7 +574,7 @@ const demo = (() => {
       }
       case "undeclare": {
         const u = auth(q.token), i = db.standing.findIndex(s => s.id === q.id && s.user === u.id);
-        if (i < 0) fail("not_found"); db.standing.splice(i, 1);
+        if (i < 0) fail("not_found"); db.gone.push({ day: db.standing[i].day, hour: db.standing[i].hour, date: todayIso() }); db.standing.splice(i, 1);
         return { ok: true, mine: mine(u) };
       }
     }
@@ -588,10 +628,10 @@ async function loadSchedule() {
     if (state.mode === "once") {
       const d = await apiGet({ view: "week", start: state.weekStart });
       state.serverToday = d.today || todayIso(); state.serverHour = d.hour ?? new Date().getHours();
-      state.cols = d.days.map(x => ({ date: x.date, day: x.dow, short: SHORT[x.dow], sub: dateShort(x.date), long: dateLong(x.date), all: x.counts, declared: x.declared || x.counts }));
+      state.cols = d.days.map(x => ({ date: x.date, day: x.dow, short: SHORT[x.dow], sub: dateShort(x.date), long: dateLong(x.date), all: x.counts, declared: x.declared || x.counts, skipped: x.skipped, withdrawn: x.withdrawn }));
     } else {
       const d = await apiGet({});
-      state.cols = DAYS.map((name, i) => ({ day: i, short: SHORT[i], sub: "", long: name, counts: d.grid[i] }));
+      state.cols = DAYS.map((name, i) => ({ day: i, short: SHORT[i], sub: "", long: name, counts: d.grid[i], withdrawn: d.gone ? d.gone[i] : null }));
     }
   } catch (e) {
     state.cols = null; state.loadError = true;
@@ -614,9 +654,8 @@ function renderSchedule() {
     $("next-week").disabled = !state.session || state.weekStart >= addDays(todayIso(), 7 * (MAX_WEEKS - 1));
     $("next-week").title = state.session ? "" : "Bez konta można zapisać się najwyżej tydzień do przodu";
   }
-  // legenda: w deklaracji stałej nie ma osób bez rejestracji, więc tylko czerwony i zielony
-  $("week-legend").querySelector(".g").hidden = !once;
-  $("week-legend").querySelector(".k").textContent = once ? "jest osoba z deklaracją" : "jest osoba z deklaracją stałą";
+  // legenda: w deklaracji stałej nie ma osób bez rejestracji ani pojedynczych odwołań
+  $("week-legend").innerHTML = once ? legendHtml(["ok", "one", "skip", "gone", "empty"]) : legendHtml(["ok", "gone", "empty"], "jest osoba z deklaracją stałą");
   $("week-title").textContent = once ? "Cały tydzień" : "Cały tydzień (deklaracje stałe)";
   $("week-lead").textContent = state.session ? "Liczba osób na każdą godzinę. Kliknij dowolne pole, aby się zapisać (także tam, gdzie ktoś już jest)." : "Liczba osób na każdą godzinę. Kliknij pole, aby się zapisać.";
   if (state.loadError || !state.cols) {
@@ -643,11 +682,16 @@ function renderSchedule() {
   const fc = $("free-count"); fc.textContent = empty ? `${empty} bez nikogo` : "wszystkie obsadzone"; fc.hidden = false;
   if (once) {
     // te same kolory co w „Pilnych”: czerwony nikt, żółty tylko osoby bez rejestracji, zielony ktoś z deklaracją
-    const lv = cols.flatMap(c => c.counts.map((_, h) => h).filter(h => live(c, h)).map(h => uLevel({ counts: c.all, declared: c.declared }, h)));
-    const nE = lv.filter(x => x === "empty").length, nO = lv.filter(x => x === "one").length;
-    $("summary").innerHTML = `<span class="pill empty">${nE} bez nikogo</span><span class="pill one">${nO} tylko bez rejestracji</span><span class="pill ok">${lv.length - nE - nO} z deklaracją</span>`;
-  } else $("summary").innerHTML = // deklaracje stałe: tylko osoby z deklaracją, więc bez żółtego
-    `<span class="pill empty">${empty} bez nikogo</span><span class="pill ok">${all.length - empty} z deklaracją</span>`;
+    const lv = cols.flatMap(c => c.counts.map((_, h) => h).filter(h => live(c, h)).map(h => uLevel(c, h)));
+    const n = k => lv.filter(x => x === k).length;
+    $("summary").innerHTML = `<span class="pill empty">${n("empty")} bez nikogo</span>` +
+      (n("gone") ? `<span class="pill gone">${n("gone")} po rezygnacji</span>` : "") + (n("skip") ? `<span class="pill skip">${n("skip")} odwołane</span>` : "") +
+      `<span class="pill one">${n("one")} tylko bez rejestracji</span><span class="pill ok">${n("ok")} z deklaracją</span>`;
+  } else { // deklaracje stałe: tylko osoby z deklaracją, więc bez żółtego i pomarańczowego
+    const lv = cols.flatMap(c => c.counts.map((_, h) => sLevel(c, h))), nG = lv.filter(x => x === "gone").length;
+    $("summary").innerHTML = `<span class="pill empty">${empty - nG} bez nikogo</span>` + (nG ? `<span class="pill gone">${nG} po rezygnacji</span>` : "") +
+      `<span class="pill ok">${all.length - empty} z deklaracją</span>`;
+  }
   $("tabs").innerHTML = cols.map((c, i) =>
     `<button class="tab" role="tab" aria-selected="${i === sel}" aria-label="${esc(c.long)}" data-col="${i}">${c.short}${c.sub ? `<small>${c.sub}</small>` : ""}${c.counts.some((n, h) => n === 0 && live(c, h)) ? '<span class="dot" aria-hidden="true"></span>' : ""}</button>`).join("");
   const label = once ? col.long : DAYS[col.day] + " (co tydzień)";
@@ -655,16 +699,16 @@ function renderSchedule() {
   $("hours").innerHTML = `<p class="lead" style="font-weight:600;color:var(--ink)">${esc(label)}</p>` + (onlyEmpty
     ? `<p class="muted">Na liście pokazujemy tylko godziny, w których nikogo jeszcze nie ma${freeHours.length ? ` (${freeHours.length})` : ""}. Na pozostałe zapiszesz się w tabeli tygodnia poniżej.</p>` + (anonLimit && col.date > anonLimit ? '<p class="notice">Bez konta można zapisać się najwyżej tydzień do przodu. Zaloguj się albo wybierz wcześniejszy dzień.</p>' : freeHours.length ? "" : '<p class="notice">W tym dniu wszystkie godziny są już obsadzone. Dziękujemy! Możesz dołączyć do dowolnej godziny w tabeli poniżej.</p>')
     : "") + col.counts.map((n, h) => (onlyEmpty && !open(col, h)) || (once && isPast(col.date, h)) ? "" : live(col, h)
-    ? `<div class="hour is-${once ? uLevel({ counts: col.all, declared: col.declared }, h) : n ? "ok" : "empty"}" data-col="${sel}" data-hour="${h}">
+    ? `<div class="hour is-${once ? uLevel(col, h) : sLevel(col, h)}" data-col="${sel}" data-hour="${h}">
          <span class="time">${range(h)}</span>
-         <span class="count">${n === 0 ? "Nikt jeszcze nie jest zapisany" : once && col.declared[h] === 0 ? `Same osoby bez rejestracji: <strong>${people(n)}</strong>` : `Zapisane: <strong>${people(n)}</strong>`}</span>
-         <button class="btn${n >= 2 ? " ghost" : ""}" data-col="${sel}" data-hour="${h}">Zapisz się</button>
+         <span class="count">${n === 0 ? (once ? uLevel(col, h) : sLevel(col, h)) === "gone" ? "Nikogo: ktoś niedawno zrezygnował ze stałej godziny" : once && uLevel(col, h) === "skip" ? "Nikogo: stały uczestnik odwołał ten dzień" : "Nikt jeszcze nie jest zapisany" : once && col.declared[h] === 0 ? `Same osoby bez rejestracji: <strong>${people(n)}</strong>` : `Zapisane: <strong>${people(n)}</strong>`}</span>
+         <button class="btn ${once && !state.session ? "guest" : "go"}${n >= 2 ? " ghost" : ""}" data-col="${sel}" data-hour="${h}">Zapisz się</button>
        </div>`
     : `<div class="hour is-past"><span class="time">${range(h)}</span><span class="count">${anonLimit && col.date > anonLimit ? "Zapis bez konta tylko tydzień do przodu" : ""}</span></div>`).join("");
   const head = cols.map(c => `<th scope="col" title="${esc(c.long)}">${c.short}${c.sub ? `<small>${c.sub}</small>` : ""}</th>`).join("");
   $("week").innerHTML = `<thead><tr><th></th>${head}</tr></thead><tbody>` +
     Array.from({ length: 24 }, (_, h) => `<tr><th scope="row">${pad(h)}</th>${cols.map((c, i) => live(c, h)
-      ? `<td><button class="cell ${once ? uLevel({ counts: c.all, declared: c.declared }, h) : c.counts[h] ? "ok" : "empty"}" data-col="${i}" data-hour="${h}" aria-label="${esc(c.long)} ${range(h)}: ${people(c.counts[h])}">${c.counts[h]}</button></td>`
+      ? `<td><button class="cell ${once ? uLevel(c, h) : sLevel(c, h)}" data-col="${i}" data-hour="${h}" aria-label="${esc(c.long)} ${range(h)}: ${people(c.counts[h])}">${c.counts[h]}</button></td>`
       : `<td><button class="cell" disabled aria-label="${esc(c.long)} ${range(h)}: niedostępne">–</button></td>`).join("")}</tr>`).join("") +
     `</tbody><tfoot><tr><th></th>${head}</tr></tfoot>`;
 }
@@ -720,7 +764,7 @@ function openSignup(ci, h) {
           ? "To Twoja stała godzina, którą na ten dzień odwołałeś. Zapis przywróci ten termin."
           : `Zapisujesz się jako <strong>${esc(state.session.user.name)}</strong>. Ten termin możesz później odwołać w zakładce „Moje konto”.`}</p>
         ${statusLine}
-        <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn">Zapisz się</button></div></div></form>`);
+        <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn go">Zapisz się</button></div></div></form>`);
     } else {
       openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
         <h2 id="dlg-title">Zapis jednorazowy</h2><p class="when">${esc(when)}</p>
@@ -728,7 +772,7 @@ function openSignup(ci, h) {
         <label for="f-phone">Telefon <small>(nieobowiązkowo, tylko dla koordynatora)</small><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></label>
         <p class="muted">Bez konta nie odwołasz tego zapisu sam. <button type="button" class="linkbtn" data-goto="login">Zaloguj się</button> lub <button type="button" class="linkbtn" data-goto="register">załóż konto</button>.</p>
         ${statusLine}
-        <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn">Zapisz się</button></div></div></form>`);
+        <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn guest">Zapisz się</button></div></div></form>`);
     }
     state.pending = { mode: "once", weekStart: state.weekStart, date: c.date, hour: h };
     $("dlg-form").addEventListener("submit", e => {
@@ -756,14 +800,14 @@ function openSignup(ci, h) {
       openDialog(`<div style="display:grid;gap:16px">
         <h2 id="dlg-title">Deklaracja stała</h2><p class="when">${esc(when)}</p>
         <p>Deklaracja stała wymaga konta, żeby można ją było później zmienić lub odwołać. Zakładasz je raz: imię i nazwisko, numer telefonu i 4-cyfrowy PIN.</p>
-        <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="button" class="btn ghost" data-goto="login">Mam konto</button><button type="button" class="btn" data-goto="register">Załóż konto</button></div></div>`);
+        <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="button" class="btn ghost go" data-goto="login">Mam konto</button><button type="button" class="btn go" data-goto="register">Załóż konto</button></div></div>`);
       return;
     }
     openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
       <h2 id="dlg-title">Deklaracja stała</h2><p class="when">${esc(when)}</p>
       <p>Deklarujesz się jako <strong>${esc(state.session.user.name)}</strong>. Pojedyncze dni możesz odwołać w zakładce „Moje konto”.</p>
       ${statusLine}
-      <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn">Zadeklaruj</button></div></div></form>`);
+      <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn go">Zadeklaruj</button></div></div></form>`);
     $("dlg-form").addEventListener("submit", e => {
       e.preventDefault();
       runBusy(e.target, "Zapisywanie…", async () => {
@@ -797,7 +841,7 @@ function renderAccount() {
             <label for="l-phone">Numer telefonu<input id="l-phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20"></label>
             <label for="l-pin">PIN (4 cyfry)<input id="l-pin" type="password" inputmode="numeric" autocomplete="current-password" required maxlength="4" pattern="\\d{4}"></label>
             ${statusLine.replace("Trwa zapisywanie", "Trwa logowanie")}
-            <button type="submit" class="btn">Zaloguj się</button>
+            <button type="submit" class="btn go">Zaloguj się</button>
           </form>
         </section>
         <section class="card" id="card-register">
@@ -810,7 +854,7 @@ function renderAccount() {
             <label for="r-pin2">Powtórz PIN<input id="r-pin2" type="password" inputmode="numeric" autocomplete="new-password" required maxlength="4" pattern="\\d{4}"></label>
             <p class="muted">Dane widzi tylko koordynator adoracji. Służą do kontaktu w sprawie Twoich godzin.</p>
             ${statusLine.replace("Trwa zapisywanie", "Trwa zakładanie konta")}
-            <button type="submit" class="btn">Załóż konto</button>
+            <button type="submit" class="btn go">Załóż konto</button>
           </form>
         </section>
       </div>`;
@@ -849,15 +893,15 @@ function renderAccount() {
       ${nextDates(s.day, s.hour, 4).map(d => {
         const skipped = s.skips.includes(d);
         return `<div class="row"><span>${dateLong(d)}${skipped ? '<span class="tag">odwołany</span>' : ""}</span>
-          ${skipped ? `<button type="button" class="btn small ghost" data-act="unskip" data-id="${esc(s.id)}" data-date="${d}">Przywróć</button>`
-                    : `<button type="button" class="btn small ghost" data-act="skip" data-id="${esc(s.id)}" data-date="${d}">Odwołaj ten dzień</button>`}</div>`;
+          ${skipped ? `<button type="button" class="btn small go" data-act="unskip" data-id="${esc(s.id)}" data-date="${d}">Przywróć</button>`
+                    : `<button type="button" class="btn small skip" data-act="skip" data-id="${esc(s.id)}" data-date="${d}">Odwołaj ten dzień</button>`}</div>`;
       }).join("")}
-      <div class="row"><span class="muted">Nie możesz już przychodzić w tej godzinie?</span><button type="button" class="btn small danger" data-act="undeclare" data-id="${esc(s.id)}" data-label="${DAYS[s.day]}, ${range(s.hour)}">Zrezygnuj z deklaracji</button></div>
+      <div class="row"><span class="muted">Nie możesz już przychodzić w tej godzinie?</span><button type="button" class="btn small gone" data-act="undeclare" data-id="${esc(s.id)}" data-label="${DAYS[s.day]}, ${range(s.hour)}">Zrezygnuj z deklaracji</button></div>
     </div>`).join("")
     : `<p class="muted">Nie masz jeszcze stałej godziny. <button type="button" class="linkbtn" data-mode="standing">Wybierz godzinę</button></p>`;
   const once = m.once.length ? m.once.map(o => `
     <div class="item"><div class="row"><span><strong>${dateLong(o.date)}</strong>, ${range(o.hour)}</span>
-      <button type="button" class="btn small ghost" data-act="cancelOnce" data-id="${esc(o.id)}">Odwołaj</button></div></div>`).join("")
+      <button type="button" class="btn small red" data-act="cancelOnce" data-id="${esc(o.id)}">Odwołaj</button></div></div>`).join("")
     : `<p class="muted">Brak zaplanowanych zapisów jednorazowych. <button type="button" class="linkbtn" data-mode="once">Zapisz się na konkretny dzień</button></p>`;
   v.innerHTML = `
     <div class="cards">
@@ -978,10 +1022,10 @@ function afterLogin(msg) {
 
 // akcje na liście „Moje konto” – z potwierdzeniem w oknie
 const ACTIONS = {
-  skip: b => ({ title: "Odwołać ten dzień?", text: `${dateLong(b.dataset.date)}. Pozostałe tygodnie zostają bez zmian.`, ok: "Odwołaj ten dzień", body: { action: "skip", id: b.dataset.id, date: b.dataset.date }, done: "Odwołano jeden dzień." }),
+  skip: b => ({ title: "Odwołać ten dzień?", text: `${dateLong(b.dataset.date)}. Pozostałe tygodnie zostają bez zmian.`, ok: "Odwołaj ten dzień", tone: "skip", body: { action: "skip", id: b.dataset.id, date: b.dataset.date }, done: "Odwołano jeden dzień." }),
   unskip: b => ({ body: { action: "unskip", id: b.dataset.id, date: b.dataset.date }, done: "Przywrócono termin." }),
-  cancelOnce: b => ({ title: "Odwołać ten zapis?", text: b.closest(".row").querySelector("span").textContent, ok: "Odwołaj zapis", body: { action: "cancelOnce", id: b.dataset.id }, done: "Zapis odwołany." }),
-  undeclare: b => ({ title: "Zrezygnować z deklaracji stałej?", text: `${b.dataset.label}, co tydzień. Godzina zwolni się dla innych osób.`, ok: "Tak, rezygnuję", danger: true, body: { action: "undeclare", id: b.dataset.id }, done: "Deklaracja usunięta." }),
+  cancelOnce: b => ({ title: "Odwołać ten zapis?", text: b.closest(".row").querySelector("span").textContent, ok: "Odwołaj zapis", tone: "red", body: { action: "cancelOnce", id: b.dataset.id }, done: "Zapis odwołany." }),
+  undeclare: b => ({ title: "Zrezygnować z deklaracji stałej?", text: `${b.dataset.label}, co tydzień. Godzina zwolni się dla innych osób.`, ok: "Tak, rezygnuję", tone: "gone", body: { action: "undeclare", id: b.dataset.id }, done: "Deklaracja usunięta." }),
 };
 async function doAction(cfg, form) {
   const run = async () => {
@@ -1004,7 +1048,7 @@ function confirmAction(b) {
   }
   openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
     <h2 id="dlg-title">${esc(cfg.title)}</h2><p class="when">${esc(cfg.text)}</p>${statusLine}
-    <div class="actions"><button type="button" class="btn ghost" data-close>Nie, wróć</button><button type="submit" class="btn${cfg.danger ? " danger" : ""}">${esc(cfg.ok)}</button></div></div></form>`);
+    <div class="actions"><button type="button" class="btn ghost" data-close>Nie, wróć</button><button type="submit" class="btn${cfg.tone ? " " + cfg.tone : ""}">${esc(cfg.ok)}</button></div></div></form>`);
   $("dlg-form").addEventListener("submit", e => { e.preventDefault(); doAction(cfg, e.target); });
 }
 
@@ -1038,7 +1082,7 @@ function urgentGaps() {
   const out = [];
   urgentData.days.forEach(d => (d.declared || d.counts).forEach((n, h) => {
     if (n === 0 && !isPast(d.date, h)) out.push({ date: d.date, hour: h, noStanding: urgentData.grid[d.dow][h] === 0,
-      guests: d.declared ? (d.counts[h] || 0) - n : 0 });
+      guests: d.declared ? (d.counts[h] || 0) - n : 0, level: uLevel(d, h) });
   }));
   return out;
 }
@@ -1046,12 +1090,21 @@ function urgentGaps() {
 const uOpen = {};
 function tileOpen(key) { if (key in uOpen) return uOpen[key]; try { return localStorage.getItem(key) === "1"; } catch { return false; } }
 function setTileOpen(key, v) { uOpen[key] = v; try { localStorage.setItem(key, v ? "1" : "0"); } catch {} }
-const uLevel = (d, h) => (d.declared || d.counts)[h] > 0 ? "ok" : d.counts[h] > 0 ? "one" : "empty";
+// kolor godziny wg konwencji: zielony = jest ktoś z deklaracją (konto), żółty = same osoby bez rejestracji,
+// czarny = nikogo, ktoś niedawno zrezygnował ze stałej godziny, pomarańczowy = nikogo, stały uczestnik odwołał ten dzień, czerwony = nikogo
+const uLevel = (d, h) => (d.declared || d.counts)[h] > 0 ? "ok" : d.counts[h] > 0 ? "one"
+  : (d.withdrawn || [])[h] > 0 ? "gone" : (d.skipped || [])[h] > 0 ? "skip" : "empty";
+// deklaracje stałe: tylko zielony, czarny i czerwony
+const sLevel = (c, h) => c.counts[h] > 0 ? "ok" : (c.withdrawn || [])[h] > 0 ? "gone" : "empty";
+const LEGEND = { ok: ["k", "jest osoba z deklaracją"], one: ["g", "same osoby bez rejestracji"],
+  skip: ["s", "nikogo, stały uczestnik odwołał ten dzień"], gone: ["x", "nikogo, ktoś niedawno zrezygnował ze stałej godziny"], empty: ["", "nikogo nie ma"] };
+const legendHtml = (kinds, okText) => kinds.map(k => `<span class="${LEGEND[k][0]}">${k === "ok" && okText ? okText : LEGEND[k][1]}</span>`).join("");
+const WHY = { empty: "Nikt nie jest zapisany ani zadeklarowany", skip: "Stały uczestnik odwołał ten dzień, nikt go nie zastępuje", gone: "Ktoś niedawno zrezygnował ze stałej deklaracji w tej godzinie, nikt go nie zastępuje" };
 function renderUrgent() {
   if (state.mode !== "urgent") return;
   const gaps = urgentGaps(), v = $("view-urgent");
   const intro = `<p class="mode-lead"><strong>Tu brakuje osób w najbliższym tygodniu.</strong> To godziny, w których nikt nie jest zadeklarowany${gaps.length ? ` (${gaps.length})` : ""}. Wybierz, czy przyjdziesz jednorazowo, czy będziesz przychodzić na stałe co tydzień. Do zapisu potrzebne jest konto.</p>
-    <p class="ulegend"><span>nikogo nie ma</span><span class="g">same osoby bez rejestracji (brak deklaracji)</span><span class="k">jest osoba z deklaracją</span></p>`;
+    <p class="ulegend">${legendHtml(["ok", "one", "skip", "gone", "empty"])}</p>`;
   // pasek dni jak w zapisie jednorazowym; domyślnie pierwszy dzień z brakami
   const days = urgentData ? urgentData.days : [];
   const gapsOn = date => gaps.filter(g => g.date === date);
@@ -1063,13 +1116,12 @@ function renderUrgent() {
     <div class="tabs" role="tablist">${tabs}</div>
     <p class="lead" style="font-weight:600;color:var(--ink)">${esc(dateLong(selDay.date))}${selDay.date === today() ? " (dziś)" : ""}${dayGaps.length ? ` · ${dayGaps.length} ${dayGaps.length === 1 ? "brak" : dayGaps.length % 10 >= 2 && dayGaps.length % 10 <= 4 && (dayGaps.length % 100 < 12 || dayGaps.length % 100 > 14) ? "braki" : "braków"}` : ""}</p>
     ${!dayGaps.length ? '<p class="notice">W tym dniu wszystkie godziny są obsadzone. Dziękujemy!</p>' : `<div class="ulist">${dayGaps.map(g => `
-        <div class="urow${g.guests ? " guest" : ""}">
-          <div class="top"><span class="time">${range(g.hour)}</span><span class="why">${g.guests
-            ? `Zapisana ${people(g.guests)} bez rejestracji, ale brak deklaracji`
-            : g.noStanding ? "Nikt nie jest zapisany ani zadeklarowany" : "Stały uczestnik odwołał ten dzień, nikt go nie zastępuje"}</span></div>
+        <div class="urow ${g.level === "one" ? "guest" : g.level}">
+          <div class="top"><span class="time">${range(g.hour)}</span><span class="why">${g.level === "one"
+            ? `Zapisana ${people(g.guests)} bez rejestracji, ale brak deklaracji` : WHY[g.level]}</span></div>
           <div class="btns">
-            <button type="button" class="btn" data-u-kind="once" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę jednorazowo</button>
-            ${g.noStanding ? `<button type="button" class="btn ghost" data-u-kind="standing" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę na stałe</button>` : ""}
+            <button type="button" class="btn go" data-u-kind="once" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę jednorazowo</button>
+            ${g.noStanding ? `<button type="button" class="btn ghost go" data-u-kind="standing" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę na stałe</button>` : ""}
           </div>
         </div>`).join("")}</div>`}`;
   const head = days.map(d => `<th scope="col" title="${esc(dateLong(d.date))}">${SHORT[d.dow]}<small>${dateShort(d.date)}</small></th>`).join("");
@@ -1096,16 +1148,15 @@ function openUrgentCell(date, hour) {
   if (busy || !urgentData) return;
   const d = urgentData.days.find(x => x.date === date); if (!d) return;
   const lvl = uLevel(d, hour), decl = (d.declared || d.counts)[hour], all = d.counts[hour];
-  const skippedStanding = decl === 0 && urgentData.grid[d.dow][hour] > 0;
-  const status = lvl === "empty" ? (skippedStanding ? "Stały uczestnik odwołał ten dzień, nikt go nie zastępuje." : "Nikt nie jest zapisany ani zadeklarowany.")
+  const status = WHY[lvl] ? WHY[lvl] + "."
     : lvl === "one" ? `Zapisana ${people(all)} bez rejestracji, ale brak deklaracji.`
     : `Zapisane: ${people(all)}${decl < all ? `, w tym z deklaracją: ${decl}` : ""}.`;
   openDialog(`<div style="display:grid;gap:16px">
     <h2 id="dlg-title">${esc(dateLong(date))}, ${range(hour)}</h2>
     <p class="when">${esc(status)}</p>
     <div class="btns" style="display:grid;gap:10px">
-      <button type="button" class="btn" data-u-kind="once" data-u-date="${date}" data-u-hour="${hour}">Przyjdę jednorazowo</button>
-      ${urgentData.grid[d.dow][hour] > 0 ? "" : `<button type="button" class="btn ghost" data-u-kind="standing" data-u-date="${date}" data-u-hour="${hour}">Przyjdę na stałe</button>`}
+      <button type="button" class="btn go" data-u-kind="once" data-u-date="${date}" data-u-hour="${hour}">Przyjdę jednorazowo</button>
+      ${urgentData.grid[d.dow][hour] > 0 ? "" : `<button type="button" class="btn ghost go" data-u-kind="standing" data-u-date="${date}" data-u-hour="${hour}">Przyjdę na stałe</button>`}
     </div>
     <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button></div></div>`);
 }
@@ -1119,14 +1170,14 @@ function openUrgent(kind, date, hour) {
     openDialog(`<div style="display:grid;gap:16px">
       <h2 id="dlg-title">${title}</h2><p class="when">${esc(when)}</p>
       <p>Pilne deklaracje wymagają konta, żeby koordynator wiedział, kto przyjdzie, i mógł się skontaktować. Zakładasz je raz: imię i nazwisko, numer telefonu i 4-cyfrowy PIN.</p>
-      <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="button" class="btn ghost" data-goto="login">Mam konto</button><button type="button" class="btn" data-goto="register">Załóż konto</button></div></div>`);
+      <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="button" class="btn ghost go" data-goto="login">Mam konto</button><button type="button" class="btn go" data-goto="register">Załóż konto</button></div></div>`);
     return;
   }
   openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
     <h2 id="dlg-title">${title}</h2><p class="when">${esc(when)}</p>
     <p>${kind === "once" ? `Zapisujesz się jako <strong>${esc(state.session.user.name)}</strong> na ten jeden dzień.` : `Deklarujesz się jako <strong>${esc(state.session.user.name)}</strong>. Będziesz przychodzić w każdy ${esc(DAYS[day].toLowerCase())} o tej godzinie. Pojedyncze dni możesz odwołać w „Moje konto”.`}</p>
     ${statusLine}
-    <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn">${kind === "once" ? "Zapisz się" : "Zadeklaruj"}</button></div></div></form>`);
+    <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn go">${kind === "once" ? "Zapisz się" : "Zadeklaruj"}</button></div></div></form>`);
   $("dlg-form").addEventListener("submit", e => {
     e.preventDefault();
     runBusy(e.target, "Zapisywanie…", async () => {
@@ -1176,6 +1227,8 @@ function setMode(mode, then, nav = "push") {
 function renderWho() {
   // przycisk zakładki konta: „Moje konto” po zalogowaniu, „Zaloguj się” dla gości
   const acc = document.querySelector('.mode[data-mode="account"]'); if (acc) acc.textContent = state.session ? "Moje konto" : "Zaloguj się";
+  // zapis jednorazowy: zielony dla zalogowanych, żółty dla osób bez rejestracji
+  const on = document.querySelector('.mode[data-mode="once"]'); if (on) { on.classList.toggle("go", !!state.session); on.classList.toggle("guest", !state.session); }
   $("who").innerHTML = state.session
     ? `<span>Zalogowano: <strong>${esc(state.session.user.name)}</strong></span><button type="button" class="linkbtn" data-mode="account">Moje terminy</button><button type="button" class="linkbtn" data-act="logout">Wyloguj</button>`
     : `<span>Nie jesteś zalogowany.</span><button type="button" class="linkbtn" data-goto="login">Zaloguj się</button><button type="button" class="linkbtn" data-goto="register">Załóż konto</button>`;

@@ -14,16 +14,19 @@ const MAX_DAYS_AHEAD = 62;
 const ANON_DAYS_AHEAD = 6; // bez konta: najwyżej tydzień do przodu (dziś + 6 dni)
 
 const SHEETS = {
-  users:    { name: 'Użytkownicy',        header: ['ID', 'Imię i nazwisko', 'Telefon', 'E-mail', 'Data rejestracji', 'PIN (zaszyfrowany)', 'Sól'] },
+  users:    { name: 'Użytkownicy',        header: ['ID', 'Imię i nazwisko', 'Telefon', 'E-mail', 'Data rejestracji', 'PIN (zaszyfrowany)', 'Sól', 'Status'] },
   standing: { name: 'Deklaracje stałe',   header: ['Data dodania', 'Dzień', 'Godzina', 'Imię i nazwisko', 'Telefon', 'Użytkownik ID', 'ID'] },
   once:     { name: 'Zapisy jednorazowe', header: ['Data zapisu', 'Data adoracji', 'Dzień', 'Godzina', 'Imię i nazwisko', 'Telefon', 'Użytkownik ID', 'ID'] },
   skips:    { name: 'Odwołania',          header: ['Data odwołania', 'Data adoracji', 'Godzina', 'Imię i nazwisko', 'Deklaracja ID', 'Użytkownik ID', 'ID'] },
+  gone:     { name: 'Rezygnacje',         header: ['Data rezygnacji', 'Dzień', 'Godzina', 'Imię i nazwisko', 'Użytkownik ID', 'ID'] },
 };
+const GONE_DAYS = 28; // godzina jest „czarna” przez 4 tygodnie od rezygnacji ze stałej deklaracji (jeśli nikt jej nie zajmie)
 // indeksy kolumn (od 0)
-const U = { id: 0, name: 1, phone: 2, email: 3, reg: 4, hash: 5, salt: 6 };
+const U = { id: 0, name: 1, phone: 2, email: 3, reg: 4, hash: 5, salt: 6, status: 7 };
 const S = { added: 0, day: 1, hour: 2, name: 3, phone: 4, user: 5, id: 6 };
 const O = { added: 0, date: 1, day: 2, hour: 3, name: 4, phone: 5, user: 6, id: 7 };
 const K = { added: 0, date: 1, hour: 2, name: 3, decl: 4, user: 5, id: 6 };
+const G = { added: 0, day: 1, hour: 2, name: 3, user: 4, id: 5 };
 
 // ---------- arkusze ----------
 function sheet_(key) {
@@ -105,23 +108,64 @@ function standingGrid_() {
   });
   return grid;
 }
+// rezygnacje ze stałych deklaracji (do kolorowania godzin na czarno)
+function goneRows_() {
+  return rows_('gone').map(({ r }) => ({ date: String(r[G.added]).slice(0, 10), day: dayIndex_(r[G.day]), hour: hourOf_(r[G.hour]), user: r[G.user] }))
+    .filter(g => isDate_(g.date) && g.day >= 0 && g.hour >= 0 && g.hour < 24);
+}
+function goneGrid_() {
+  const grid = DAYS.map(() => Array(24).fill(0)), from = addDays_(today_(), -GONE_DAYS);
+  goneRows_().forEach(g => { if (g.date >= from) grid[g.day][g.hour]++; });
+  return grid;
+}
+// ---------- kolor osoby (widzi go tylko koordynator w zakładce Użytkownicy) ----------
+const STATUS = {
+  orange: ['pomarańczowy: odwołany stały termin', '#fce5cd', '#000000'],
+  green:  ['zielony: zadeklarowany', '#d9ead3', '#000000'],
+  black:  ['czarny: zrezygnował ze stałej deklaracji', '#434343', '#ffffff'],
+  red:    ['czerwony: brak zapisów', '#f4cccc', '#000000'],
+};
+function statusOf_(uid, data) {
+  const today = today_(), decls = new Set(data.standing.filter(r => r[S.user] === uid).map(r => r[S.id]));
+  if (data.skips.some(r => r[K.user] === uid && r[K.date] >= today && decls.has(r[K.decl]))) return 'orange';
+  if (decls.size || data.once.some(r => r[O.user] === uid && r[O.date] >= today)) return 'green';
+  if (data.gone.some(r => r[G.user] === uid)) return 'black';
+  return 'red';
+}
+function setStatus_(only) {
+  const users = rows_('users'), sh = sheet_('users');
+  if (sh.getRange(1, U.status + 1).getDisplayValue() !== 'Status') sh.getRange(1, U.status + 1).setValue('Status').setFontWeight('bold');
+  const data = { standing: rows_('standing').map(x => x.r), skips: rows_('skips').map(x => x.r), once: rows_('once').map(x => x.r), gone: rows_('gone').map(x => x.r) };
+  users.filter(({ r }) => !only || r[U.id] === only).forEach(({ r, row }) => {
+    const st = STATUS[statusOf_(r[U.id], data)];
+    if (r[U.status] !== st[0]) sh.getRange(row, U.status + 1).setValue(st[0]);
+    sh.getRange(row, 1, 1, U.status + 1).setBackground(st[1]).setFontColor(st[2]);
+  });
+}
+/** Koordynator może uruchomić ręcznie: odświeża kolory wszystkich osób w zakładce Użytkownicy. */
+function odswiezStatusy() { setStatus_(); }
 function week_(start) {
   const standing = rows_('standing').map(x => x.r).filter(r => String(r[S.name]).trim());
   const skips = new Set(rows_('skips').map(({ r }) => r[K.date] + '|' + r[K.decl]));
   const once = rows_('once').map(x => x.r);
+  const gone = goneRows_();
   const days = [];
   for (let i = 0; i < 7; i++) {
     const date = addDays_(start, i), dow = dowOf_(date), counts = Array(24).fill(0), declared = Array(24).fill(0);
+    const skipped = Array(24).fill(0), withdrawn = Array(24).fill(0);
     standing.forEach(r => {
       const h = hourOf_(r[S.hour]);
-      if (dayIndex_(r[S.day]) === dow && h >= 0 && h < 24 && !(r[S.id] && skips.has(date + '|' + r[S.id]))) { counts[h]++; declared[h]++; }
+      if (dayIndex_(r[S.day]) !== dow || !(h >= 0 && h < 24)) return;
+      if (r[S.id] && skips.has(date + '|' + r[S.id])) skipped[h]++; else { counts[h]++; declared[h]++; }
     });
+    gone.forEach(g => { if (g.day === dow && date >= g.date && date <= addDays_(g.date, GONE_DAYS)) withdrawn[g.hour]++; });
     once.forEach(r => {
       const h = hourOf_(r[O.hour]);
       if (r[O.date] === date && h >= 0 && h < 24 && String(r[O.name]).trim()) { counts[h]++; if (r[O.user]) declared[h]++; }
     });
     // counts = wszyscy; declared = tylko osoby z kontem (stałe bez odwołanych + jednorazowe z kontem)
-    days.push({ date, dow, counts, declared });
+    // skipped = odwołane stałe terminy (pomarańczowe), withdrawn = niedawne rezygnacje ze stałej (czarne)
+    days.push({ date, dow, counts, declared, skipped, withdrawn });
   }
   return days;
 }
@@ -160,7 +204,7 @@ function doGet(e) {
       const a = vapidAuth_('https://test.invalid/x'); return { auth: a };
     }
     if (p.view === 'inbox') return { messages: /^[0-9a-f]{64}$/.test(String(p.k)) ? inbox_(p.k).map(m => ({ id: m.id, title: m.title, body: m.body, url: m.url, tag: m.tag })) : [] };
-    return { grid: standingGrid_() };
+    return { grid: standingGrid_(), gone: goneGrid_() };
   });
 }
 
@@ -184,6 +228,7 @@ function route_(q) {
       if (rows_('users').some(({ r }) => r[U.phone] === phone)) fail_('phone_exists');
       const id = newId_(), salt = newId_();
       append_('users', [id, name, phone, email, now_(), hash_(salt, pin), salt]);
+      setStatus_(id);
       return { token: token_(id), user: { name, phone, email }, mine: { standing: [], once: [] } };
     }
     case 'login': {
@@ -218,6 +263,7 @@ function route_(q) {
           const skip = rows_('skips').find(({ r }) => r[K.decl] === decl.r[S.id] && r[K.date] === date);
           if (!skip) fail_('already_standing');
           sheet_('skips').deleteRow(skip.row);
+          setStatus_(uid);
           return { restored: true, mine: mine_(uid) };
         }
       } else {
@@ -227,6 +273,9 @@ function route_(q) {
         if (date > addDays_(today, ANON_DAYS_AHEAD)) fail_('anon_too_far');
       }
       append_('once', [now_(), date, DAYS[dowOf_(date)], hourLabel_(hour), name, phone, uid, newId_()]);
+      // w zakładce zapisów: zielony = z kontem, żółty = bez rejestracji
+      const sh = sheet_('once'); sh.getRange(sh.getLastRow(), 1, 1, SHEETS.once.header.length).setBackground(uid ? '#d9ead3' : '#fff2cc');
+      if (uid) setStatus_(uid);
       return uid ? { mine: mine_(uid) } : {};
     }
     case 'declare': {
@@ -234,6 +283,7 @@ function route_(q) {
       if (!(day >= 0 && day <= 6 && hour >= 0 && hour <= 23)) fail_('invalid');
       if (rows_('standing').some(({ r }) => r[S.user] === u.id && dayIndex_(r[S.day]) === day && hourOf_(r[S.hour]) === hour)) fail_('duplicate');
       append_('standing', [now_(), DAYS[day], hourLabel_(hour), u.r[U.name], u.r[U.phone], u.id, newId_()]);
+      setStatus_(u.id);
       return { mine: mine_(u.id) };
     }
     case 'cancelOnce': {
@@ -241,6 +291,7 @@ function route_(q) {
       const x = rows_('once').find(({ r }) => r[O.id] === q.id && r[O.user] === u.id);
       if (!x) fail_('not_found');
       sheet_('once').deleteRow(x.row);
+      setStatus_(u.id);
       return { mine: mine_(u.id) };
     }
     case 'skip': {
@@ -252,19 +303,23 @@ function route_(q) {
       if (!rows_('skips').some(({ r }) => r[K.decl] === q.id && r[K.date] === date)) {
         append_('skips', [now_(), date, d.r[S.hour], u.r[U.name], q.id, u.id, newId_()]);
       }
+      setStatus_(u.id);
       return { mine: mine_(u.id) };
     }
     case 'unskip': {
       const u = auth_(q.token);
       const x = rows_('skips').find(({ r }) => r[K.decl] === q.id && r[K.date] === q.date && r[K.user] === u.id);
       if (x) sheet_('skips').deleteRow(x.row);
+      setStatus_(u.id);
       return { mine: mine_(u.id) };
     }
     case 'undeclare': {
       const u = auth_(q.token);
       const x = rows_('standing').find(({ r }) => r[S.id] === q.id && r[S.user] === u.id);
       if (!x) fail_('not_found');
+      append_('gone', [now_(), x.r[S.day], x.r[S.hour], u.r[U.name], u.id, newId_()]);
       sheet_('standing').deleteRow(x.row);
+      setStatus_(u.id);
       return { mine: mine_(u.id) };
     }
     case 'pushSave': {
@@ -465,6 +520,7 @@ function tick_(at) {
   const props = PropertiesService.getScriptProperties();
   const D = Utilities.formatDate(at, TZ, 'yyyy-MM-dd'), H = Number(Utilities.formatDate(at, TZ, 'H'));
   const subs = subs_(), sent = [];
+  if (props.getProperty('statusDay') !== D) { props.setProperty('statusDay', D); try { setStatus_(); } catch (e) {} }
   const send = (flag, uid, msg, ttl) => subs.filter(s => s[flag] && s.user === uid).forEach(s => sent.push([s.key, deliver_(s, msg, ttl)]));
 
   // 1) wieczorem dzień wcześniej
