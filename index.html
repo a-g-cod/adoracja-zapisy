@@ -221,9 +221,14 @@ footer { color: var(--muted); font-size: .9rem; }
 .urow .btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .urow .btns .btn { flex: 1 1 140px; }
 
-.modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px; }
-.mode { font: inherit; font-weight: 600; font-size: .95rem; line-height: 1.25; padding: 12px 6px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; }
+.modes { display: grid; gap: 10px; }
+.bar { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.mode { font: inherit; font-weight: 600; font-size: 1.1rem; line-height: 1.25; width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; padding: 16px 18px; border: 0; border-radius: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.mode::after { content: "▾"; margin-left: auto; font-size: .9em; opacity: .7; }
+.mode[aria-expanded="true"]::after { content: "▴"; }
 .mode[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+.bar-body { padding: 14px; display: grid; gap: 18px; }
+.bar-body > .view > .mode-lead:first-child { border: 0; border-radius: 0; background: none; padding: 0 2px; }
 .mode:focus-visible, .linkbtn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--muted); font-size: .95rem; }
 .who strong { color: var(--ink); }
@@ -262,15 +267,14 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
 .btn.danger { border-color: var(--empty); color: var(--empty); background: transparent; }
 .notice { background: var(--one-bg); border-radius: var(--radius); padding: 10px 14px; }
 .dialog p { margin: 0; }
-@media (max-width: 560px) {
-  .modes { grid-template-columns: repeat(2, 1fr); }
-}
 @media (max-width: 420px) {
-  .mode { font-size: .9rem; padding: 12px 4px; }
+  .mode { font-size: 1rem; padding: 14px 14px; }
+  .bar-body { padding: 12px 10px; }
   .weeknav .btn { padding: 10px; font-size: .95rem; }
 }
 @media print {
-  .modes, .who, .weeknav, .mode-lead, #view-account, #view-urgent { display: none !important; }
+  .mode, .who, .weeknav, .mode-lead, #view-account, #view-urgent { display: none !important; }
+  .bar { border: 0; } .bar-body { padding: 0; }
   thead th small { color: #333; }
 }
 </style>
@@ -294,10 +298,10 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
   <p class="demo" id="demo" hidden>Wersja demonstracyjna: liczby są przykładowe, a zapisy i konta działają tylko w tej karcie przeglądarki.</p>
 
   <nav class="modes" aria-label="Rodzaj zapisu">
-    <button type="button" class="mode urgent" data-mode="urgent">Pilne deklaracje<span class="badge" id="urgent-badge" hidden></span></button>
-    <button type="button" class="mode" data-mode="once">Zapis jednorazowy</button>
-    <button type="button" class="mode" data-mode="standing">Deklaracja stała</button>
-    <button type="button" class="mode" data-mode="account">Moje konto</button>
+    <div class="bar" data-bar="urgent"><button type="button" class="mode urgent" data-mode="urgent" aria-expanded="false">Pilne deklaracje<span class="badge" id="urgent-badge" hidden></span></button><div class="bar-body" hidden></div></div>
+    <div class="bar" data-bar="once"><button type="button" class="mode" data-mode="once" aria-expanded="false">Zapis jednorazowy</button><div class="bar-body" hidden></div></div>
+    <div class="bar" data-bar="standing"><button type="button" class="mode" data-mode="standing" aria-expanded="false">Deklaracja stała</button><div class="bar-body" hidden></div></div>
+    <div class="bar" data-bar="account"><button type="button" class="mode" data-mode="account" aria-expanded="false">Moje konto</button><div class="bar-body" hidden></div></div>
   </nav>
   <p class="who" id="who" hidden></p>
 
@@ -1126,6 +1130,20 @@ function openUrgent(kind, date, hour) {
 
 // ---- Nawigacja
 const HASH = { urgent: "pilne", once: "jednorazowy", standing: "staly", account: "konto" };
+// belki: otwarta jest belka wybranego trybu, a w niej opis i widok (wolne godziny / harmonogram)
+function placeView(mode, changed) {
+  let open = null;
+  document.querySelectorAll(".bar").forEach(b => {
+    const on = b.dataset.bar === mode, body = b.querySelector(".bar-body");
+    b.querySelector(".mode").setAttribute("aria-expanded", on ? "true" : "false");
+    body.hidden = !on; if (on) open = b;
+  });
+  if (!open) return;
+  const v = $(mode === "account" ? "view-account" : mode === "urgent" ? "view-urgent" : "view-schedule");
+  const body = open.querySelector(".bar-body");
+  if (v.parentNode !== body) body.appendChild(v);
+  if (changed && open.getBoundingClientRect().top < 0) open.scrollIntoView({ block: "start" });
+}
 function setMode(mode, then, nav = "push") {
   const changed = state.mode !== mode;
   state.mode = mode;
@@ -1135,6 +1153,7 @@ function setMode(mode, then, nav = "push") {
   $("view-schedule").hidden = mode === "account" || mode === "urgent";
   $("view-account").hidden = mode !== "account";
   $("view-urgent").hidden = mode !== "urgent";
+  placeView(mode, changed);
   renderWho();
   if (mode === "account") { renderAccount(); if (state.session) refreshMine(); return; }
   if (mode === "urgent") { const q = loadUrgent(); if (then) q.then(then); return; }
@@ -1161,7 +1180,13 @@ document.addEventListener("click", e => {
   const t = e.target;
   if (t.closest("[data-close]")) { closeDialog(); return; }
   const go = t.closest("[data-goto]"); if (go) { if (!busy) gotoAccount(go.dataset.goto); return; }
-  const m = t.closest("[data-mode]"); if (m) { if (!busy) setMode(m.dataset.mode); return; }
+  const m = t.closest("[data-mode]"); if (m) {
+    if (busy) return;
+    if (m.classList.contains("mode") && m.dataset.mode === state.mode) {   // ponowne dotknięcie otwartej belki zwija ją lub rozwija
+      const body = m.parentNode.querySelector(".bar-body"); body.hidden = !body.hidden; m.setAttribute("aria-expanded", body.hidden ? "false" : "true"); return;
+    }
+    setMode(m.dataset.mode); return;
+  }
   const act = t.closest("[data-act]");
   if (act) { if (busy) return; if (act.dataset.act === "logout") logout(); else confirmAction(act); return; }
   if (t.closest("#retry")) { loadSchedule(); return; }
