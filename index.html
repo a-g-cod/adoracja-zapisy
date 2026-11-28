@@ -325,7 +325,7 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
       <section class="week-section" style="display:grid;gap:14px">
         <h2 id="week-title">Cały tydzień</h2>
         <p class="lead" id="week-lead">Liczba osób na każdą godzinę. Kliknij pole, aby się zapisać.</p>
-          <p class="ulegend" id="week-legend"><span>nikogo nie ma</span><span class="g">osoba bez rejestracji, brak deklaracji</span><span class="k">jest osoba z deklaracją</span></p>
+          <p class="ulegend" id="week-legend"><span>nikogo nie ma</span><span class="g">same osoby bez rejestracji (brak deklaracji)</span><span class="k">jest osoba z deklaracją</span></p>
         <p class="print-only" id="print-note"></p>
         <button type="button" class="btn ghost print-btn" id="print" hidden>Drukuj harmonogram (A4)</button>
         <div class="week"><table id="week"></table></div>
@@ -588,7 +588,7 @@ function renderSchedule() {
   const once = state.mode === "once";
   $("mode-lead").innerHTML = once
     ? (state.session
-      ? "<strong>Zapis na konkretny dzień.</strong> Liczby pokazują osoby zadeklarowane na ten dzień, stale lub jednorazowo (bez odwołanych). Czerwone godziny to braki, które możesz pokryć. Możesz zapisać się kilka tygodni do przodu."
+      ? "<strong>Zapis na konkretny dzień.</strong> Liczby pokazują wszystkie osoby w danej godzinie. Czerwone i żółte godziny to braki: nikogo nie ma albo są tylko osoby bez rejestracji. Możesz zapisać się kilka tygodni do przodu."
       : "<strong>Zapis na konkretny dzień, bez konta.</strong> Liczby pokazują, ile osób będzie w danej godzinie: stali uczestnicy i zapisani jednorazowo. Bez konta można zapisać się najwyżej tydzień do przodu.")
     : "<strong>Stała godzina co tydzień.</strong> Liczby pokazują tylko osoby z deklaracją stałą. Do zapisu potrzebne jest konto (numer telefonu i PIN).";
   $("weeknav").hidden = !once;
@@ -610,14 +610,16 @@ function renderSchedule() {
     return;
   }
   // zalogowani: tylko osoby z kontem (stałe bez odwołanych + jednorazowe z kontem); niezalogowani: wszyscy
-  if (once) state.cols.forEach(c => c.counts = state.session ? c.declared : c.all);
+  // liczby zawsze obejmują wszystkich; kolor mówi, czy ktoś ma deklarację (jak w „Pilnych”)
+  if (once) state.cols.forEach(c => c.counts = c.all);
   const cols = state.cols, sel = Math.min(state.sel, cols.length - 1);
   const col = cols[sel];
   const anonLimit = once && !state.session ? addDays(today(), ANON_DAYS_AHEAD) : null;
   const live = (c, h) => !(once && (isPast(c.date, h) || (anonLimit && c.date > anonLimit)));
   // lista dnia pokazuje tylko godziny bez nikogo (w obu zakładkach); w tabeli można wybrać każdą
   const onlyEmpty = true;
-  const open = (c, h) => live(c, h) && (!onlyEmpty || c.counts[h] === 0);
+  // lista: zalogowany widzi godziny bez nikogo z deklaracją (może pokryć brak), gość godziny bez nikogo
+  const open = (c, h) => live(c, h) && (!onlyEmpty || (once && state.session ? c.declared[h] : c.counts[h]) === 0);
   const all = cols.flatMap(c => c.counts.filter((_, h) => live(c, h)));
   const empty = all.filter(n => n === 0).length, one = all.filter(n => n === 1).length;
   const fc = $("free-count"); fc.textContent = empty ? `${empty} bez nikogo` : "wszystkie obsadzone"; fc.hidden = false;
@@ -637,9 +639,9 @@ function renderSchedule() {
   $("hours").innerHTML = `<p class="lead" style="font-weight:600;color:var(--ink)">${esc(label)}</p>` + (onlyEmpty
     ? `<p class="muted">Na liście pokazujemy tylko godziny, w których nikogo jeszcze nie ma${freeHours.length ? ` (${freeHours.length})` : ""}. Na pozostałe zapiszesz się w tabeli tygodnia poniżej.</p>` + (anonLimit && col.date > anonLimit ? '<p class="notice">Bez konta można zapisać się najwyżej tydzień do przodu. Zaloguj się albo wybierz wcześniejszy dzień.</p>' : freeHours.length ? "" : '<p class="notice">W tym dniu wszystkie godziny są już obsadzone. Dziękujemy! Możesz dołączyć do dowolnej godziny w tabeli poniżej.</p>')
     : "") + col.counts.map((n, h) => (onlyEmpty && !open(col, h)) || (once && isPast(col.date, h)) ? "" : live(col, h)
-    ? `<div class="hour is-${level(n)}" data-col="${sel}" data-hour="${h}">
+    ? `<div class="hour is-${once ? uLevel({ counts: col.all, declared: col.declared }, h) : level(n)}" data-col="${sel}" data-hour="${h}">
          <span class="time">${range(h)}</span>
-         <span class="count">${n === 0 ? "Nikt jeszcze nie jest zapisany" : `Zapisane: <strong>${people(n)}</strong>`}</span>
+         <span class="count">${n === 0 ? "Nikt jeszcze nie jest zapisany" : once && col.declared[h] === 0 ? `Same osoby bez rejestracji: <strong>${people(n)}</strong>` : `Zapisane: <strong>${people(n)}</strong>`}</span>
          <button class="btn${n >= 2 ? " ghost" : ""}" data-col="${sel}" data-hour="${h}">Zapisz się</button>
        </div>`
     : `<div class="hour is-past"><span class="time">${range(h)}</span><span class="count">${anonLimit && col.date > anonLimit ? "Zapis bez konta tylko tydzień do przodu" : ""}</span></div>`).join("");
@@ -1033,7 +1035,7 @@ function renderUrgent() {
   if (state.mode !== "urgent") return;
   const gaps = urgentGaps(), v = $("view-urgent");
   const intro = `<p class="mode-lead"><strong>Tu brakuje osób w najbliższym tygodniu.</strong> To godziny, w których nikt nie jest zadeklarowany${gaps.length ? ` (${gaps.length})` : ""}. Wybierz, czy przyjdziesz jednorazowo, czy będziesz przychodzić na stałe co tydzień. Do zapisu potrzebne jest konto.</p>
-    <p class="ulegend"><span>nikogo nie ma</span><span class="g">osoba bez rejestracji, brak deklaracji</span><span class="k">jest osoba z deklaracją</span></p>`;
+    <p class="ulegend"><span>nikogo nie ma</span><span class="g">same osoby bez rejestracji (brak deklaracji)</span><span class="k">jest osoba z deklaracją</span></p>`;
   // pasek dni jak w zapisie jednorazowym; domyślnie pierwszy dzień z brakami
   const days = urgentData ? urgentData.days : [];
   const gapsOn = date => gaps.filter(g => g.date === date);
