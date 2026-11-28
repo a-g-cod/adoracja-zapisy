@@ -205,6 +205,14 @@ function route_(q) {
         const u = auth_(q.token);
         uid = u.id; name = u.r[U.name]; phone = u.r[U.phone];
         if (rows_('once').some(({ r }) => r[O.user] === uid && r[O.date] === date && hourOf_(r[O.hour]) === hour)) fail_('duplicate');
+        // ma stałą deklarację na ten dzień tygodnia i godzinę: przywróć odwołany termin zamiast dodawać zapis jednorazowy
+        const decl = rows_('standing').find(({ r }) => r[S.user] === uid && dayIndex_(r[S.day]) === dowOf_(date) && hourOf_(r[S.hour]) === hour);
+        if (decl) {
+          const skip = rows_('skips').find(({ r }) => r[K.decl] === decl.r[S.id] && r[K.date] === date);
+          if (!skip) fail_('already_standing');
+          sheet_('skips').deleteRow(skip.row);
+          return { restored: true, mine: mine_(uid) };
+        }
       } else {
         name = String(q.name || '').trim();
         if (name.length < 3 || name.length > 80) fail_('invalid');

@@ -312,6 +312,7 @@ const ERRORS = {
   anon_too_far: "Bez konta można zapisać się najwyżej tydzień do przodu. Zaloguj się, aby wybrać późniejszy termin.",
   not_found: "Nie znaleziono tego terminu. Odśwież stronę.",
   duplicate: "Masz już zapis na ten termin.",
+  already_standing: "To Twoja stała godzina, w tym dniu już jesteś zapisany.",
   taken: "Ktoś właśnie zapisał się na tę godzinę. Wybierz inną wolną godzinę.",
 };
 const message = e => (e && ERRORS[e.code]) || "Nie udało się. Sprawdź połączenie z internetem i spróbuj ponownie.";
@@ -399,6 +400,13 @@ const demo = (() => {
         if (q.token) {
           const u = auth(q.token); user = u.id;
           if (db.once.some(o => o.user === user && o.date === q.date && o.hour === q.hour)) fail("duplicate");
+          const decl = db.standing.find(s => s.user === user && s.day === dowOf(q.date) && s.hour === q.hour);
+          if (decl) {
+            const i = db.skips.findIndex(k => k.decl === decl.id && k.date === q.date);
+            if (i < 0) fail("already_standing");
+            db.skips.splice(i, 1);
+            return { ok: true, restored: true, mine: mine(u) };
+          }
         } else {
           if (String(q.name || "").trim().length < 3) fail("invalid");
           if (q.date > addDays(t, ANON_DAYS_AHEAD)) fail("anon_too_far");
@@ -471,6 +479,7 @@ const isPast = (date, h) => date < today() || (date === today() && h < (state.se
 async function loadSchedule() {
   state.loadError = false;
   $("hours").innerHTML = '<p class="loading">Wczytywanie harmonogramu…</p>';
+  $("week").innerHTML = ""; $("tabs").innerHTML = ""; $("summary").innerHTML = "";
   try {
     if (state.mode === "once") {
       const d = await apiGet({ view: "week", start: state.weekStart });
@@ -579,6 +588,7 @@ async function runBusy(form, label, fn) {
 }
 const statusLine = '<p class="err" hidden></p><p class="status" role="status" aria-live="polite" hidden>Trwa zapisywanie, proszę poczekać…</p>';
 
+const myStanding = (date, h) => !!(state.mine && state.mine.standing.some(s => s.day === dowOf(date) && s.hour === h));
 function openSignup(ci, h) {
   if (busy || !state.cols) return;
   const c = state.cols[ci];
@@ -587,7 +597,9 @@ function openSignup(ci, h) {
     if (state.session) {
       openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
         <h2 id="dlg-title">Zapis jednorazowy</h2><p class="when">${esc(when)}</p>
-        <p>Zapisujesz się jako <strong>${esc(state.session.user.name)}</strong>. Ten termin możesz później odwołać w zakładce „Moje konto”.</p>
+        <p>${myStanding(c.date, h)
+          ? "To Twoja stała godzina, którą na ten dzień odwołałeś. Zapis przywróci ten termin."
+          : `Zapisujesz się jako <strong>${esc(state.session.user.name)}</strong>. Ten termin możesz później odwołać w zakładce „Moje konto”.`}</p>
         ${statusLine}
         <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn">Zapisz się</button></div></div></form>`);
     } else {
@@ -614,7 +626,7 @@ function openSignup(ci, h) {
         const d = await apiPost(body);
         if (d.mine) state.mine = d.mine;
         state.pending = null; busy = false; closeDialog();
-        toast(`Zapisano: ${c.long}, ${range(h)}. Dziękujemy!`);
+        toast(d.restored ? `Przywrócono Twój stały termin: ${c.long}, ${range(h)}.` : `Zapisano: ${c.long}, ${range(h)}. Dziękujemy!`);
         loadSchedule();
       });
     });
