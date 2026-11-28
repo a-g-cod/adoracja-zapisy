@@ -365,7 +365,7 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
       <button type="button" class="btn ghost" id="next-week" aria-label="Następny tydzień">Dalej ›</button>
     </div>
     <details class="tile" id="free-tile">
-      <summary><span class="tile-title">Wolne godziny</span><span class="tile-count" id="free-count" hidden></span></summary>
+      <summary><span class="tile-title">Wolne godziny</span></summary>
       <div class="tile-body">
         <section class="summary" aria-label="Podsumowanie" id="summary"></section>
         <section class="day-section" style="display:grid;gap:14px">
@@ -633,7 +633,7 @@ const isPast = (date, h) => { const n = nowPl(); return date < n.date || (date =
 async function loadSchedule() {
   state.loadError = false;
   $("hours").innerHTML = '<p class="loading">Wczytywanie harmonogramu…</p>';
-  $("week").innerHTML = ""; $("tabs").innerHTML = ""; $("summary").innerHTML = ""; $("free-count").hidden = true;
+  $("week").innerHTML = ""; $("tabs").innerHTML = ""; $("summary").innerHTML = "";
   try {
     if (state.mode === "once") {
       const d = await apiGet({ view: "week", start: state.weekStart });
@@ -689,7 +689,6 @@ function renderSchedule() {
   const open = (c, h) => live(c, h) && (!onlyEmpty || (once && state.session ? c.declared[h] : c.counts[h]) === 0);
   const all = cols.flatMap(c => c.counts.filter((_, h) => live(c, h)));
   const empty = all.filter(n => n === 0).length, one = all.filter(n => n === 1).length;
-  const fc = $("free-count"); fc.textContent = empty ? `${empty} bez nikogo` : "wszystkie obsadzone"; fc.hidden = false;
   if (once) {
     // te same kolory co w „Pilnych”: czerwony nikt, żółty tylko osoby bez rejestracji, zielony ktoś z deklaracją
     const lv = cols.flatMap(c => c.counts.map((_, h) => h).filter(h => live(c, h)).map(h => uLevel(c, h)));
@@ -1139,7 +1138,7 @@ function renderUrgent() {
     `</tbody><tfoot><tr><th></th>${head}</tr></tfoot>`;
   v.innerHTML = intro + `
     <details class="tile" id="u-free-tile"${tileOpen("adoracja.uFreeOpen") ? " open" : ""}>
-      <summary><span class="tile-title">Wolne godziny</span><span class="tile-count">${gaps.length ? `${gaps.length} ${gaps.length === 1 ? "brak" : gaps.length % 10 >= 2 && gaps.length % 10 <= 4 && (gaps.length % 100 < 12 || gaps.length % 100 > 14) ? "braki" : "braków"}` : "wszystkie obsadzone"}</span></summary>
+      <summary><span class="tile-title">Wolne godziny</span></summary>
       <div class="tile-body">${list}</div>
     </details>
     <details class="tile tile-week" id="u-week-tile"${tileOpen("adoracja.uWeekOpen") ? " open" : ""}>
