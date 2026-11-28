@@ -1064,6 +1064,8 @@ function setMode(mode, then, nav = "push") {
   if (then) p.then(then);
 }
 function renderWho() {
+  // przycisk zakładki konta: „Moje konto” po zalogowaniu, „Zaloguj się” dla gości
+  const acc = document.querySelector('.mode[data-mode="account"]'); if (acc) acc.textContent = state.session ? "Moje konto" : "Zaloguj się";
   $("who").innerHTML = state.session
     ? `<span>Zalogowano: <strong>${esc(state.session.user.name)}</strong></span><button type="button" class="linkbtn" data-mode="account">Moje terminy</button><button type="button" class="linkbtn" data-act="logout">Wyloguj</button>`
     : `<span>Nie jesteś zalogowany.</span><button type="button" class="linkbtn" data-goto="login">Zaloguj się</button><button type="button" class="linkbtn" data-goto="register">Załóż konto</button>`;
