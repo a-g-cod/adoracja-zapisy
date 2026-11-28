@@ -69,6 +69,16 @@ header { display: grid; gap: 8px; }
 .demo[hidden] { display: none; }
 
 .summary { display: flex; flex-wrap: wrap; gap: 10px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--empty); border-radius: 16px; }
+.tile > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 16px 18px; font-size: 1.15rem; font-weight: 600; }
+.tile > summary::-webkit-details-marker { display: none; }
+.tile > summary::after { content: "Pokaż ▾"; margin-left: auto; font-size: .9rem; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.tile[open] > summary::after { content: "Zwiń ▴"; }
+.tile > summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 14px; }
+.tile .tile-count { background: var(--empty-bg); color: var(--empty); border-radius: 999px; padding: 2px 10px; font-size: .9rem; white-space: nowrap; }
+.tile .tile-title { white-space: nowrap; }
+.tile-body { display: grid; gap: 16px; padding: 0 16px 16px; }
+@media print { .tile { border: 0; } .tile > summary { display: none; } }
 .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-size: .9rem; font-weight: 500; }
 .pill.empty { background: var(--empty-bg); color: var(--empty); }
 .pill.one { background: var(--one-bg); color: var(--one); }
@@ -294,12 +304,17 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
       <span class="range" id="week-range"></span>
       <button type="button" class="btn ghost" id="next-week" aria-label="Następny tydzień">Dalej ›</button>
     </div>
-    <section class="summary" aria-label="Podsumowanie" id="summary"></section>
-    <section class="day-section" style="display:grid;gap:14px">
-      <h2>Wybierz dzień</h2>
-      <div class="tabs" role="tablist" id="tabs"></div>
-      <div class="hours" id="hours"></div>
-    </section>
+    <details class="tile" id="free-tile">
+      <summary><span class="tile-title">Wolne godziny</span><span class="tile-count" id="free-count" hidden></span></summary>
+      <div class="tile-body">
+        <section class="summary" aria-label="Podsumowanie" id="summary"></section>
+        <section class="day-section" style="display:grid;gap:14px">
+          <h2>Wybierz dzień</h2>
+          <div class="tabs" role="tablist" id="tabs"></div>
+          <div class="hours" id="hours"></div>
+        </section>
+      </div>
+    </details>
     <section class="week-section" style="display:grid;gap:14px">
       <h2 id="week-title">Cały tydzień</h2>
       <p class="lead" id="week-lead">Liczba osób na każdą godzinę. Kliknij pole, aby się zapisać.</p>
@@ -542,7 +557,7 @@ const isPast = (date, h) => { const n = nowPl(); return date < n.date || (date =
 async function loadSchedule() {
   state.loadError = false;
   $("hours").innerHTML = '<p class="loading">Wczytywanie harmonogramu…</p>';
-  $("week").innerHTML = ""; $("tabs").innerHTML = ""; $("summary").innerHTML = "";
+  $("week").innerHTML = ""; $("tabs").innerHTML = ""; $("summary").innerHTML = ""; $("free-count").hidden = true;
   try {
     if (state.mode === "once") {
       const d = await apiGet({ view: "week", start: state.weekStart });
@@ -577,6 +592,7 @@ function renderSchedule() {
   $("week-lead").textContent = state.session ? "Liczba osób na każdą godzinę. Kliknij dowolne pole, aby się zapisać (także tam, gdzie ktoś już jest)." : "Liczba osób na każdą godzinę. Kliknij pole, aby się zapisać.";
   if (state.loadError || !state.cols) {
     $("summary").innerHTML = ""; $("tabs").innerHTML = ""; $("week").innerHTML = "";
+    if (state.loadError) $("free-tile").open = true;
     $("hours").innerHTML = state.loadError
       ? '<p class="err">Nie udało się wczytać harmonogramu. Sprawdź połączenie z internetem.</p><button type="button" class="btn" id="retry">Spróbuj ponownie</button>'
       : '<p class="loading">Wczytywanie harmonogramu…</p>';
@@ -593,6 +609,7 @@ function renderSchedule() {
   const open = (c, h) => live(c, h) && (!onlyEmpty || c.counts[h] === 0);
   const all = cols.flatMap(c => c.counts.filter((_, h) => live(c, h)));
   const empty = all.filter(n => n === 0).length, one = all.filter(n => n === 1).length;
+  const fc = $("free-count"); fc.textContent = empty ? `${empty} bez nikogo` : "wszystkie obsadzone"; fc.hidden = false;
   $("summary").innerHTML =
     `<span class="pill empty">${empty} ${empty === 1 ? "godzina" : "godzin"} bez nikogo</span>` +
     `<span class="pill one">${one} z jedną osobą</span>` +
@@ -1133,6 +1150,13 @@ $("print").addEventListener("click", () => {
   $("install-later").addEventListener("click", () => { box.hidden = true; try { localStorage.setItem("adoracja.installLater", Date.now() + 14 * 864e5); } catch {} });
 })();
 if (live && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js?api=" + encodeURIComponent(CONFIG.sheetUrl)).catch(() => {});
+
+// kafel „Wolne godziny”: domyślnie zwinięty, telefon pamięta, czy ktoś go rozwinął
+(function () {
+  const t = $("free-tile");
+  try { t.open = localStorage.getItem("adoracja.freeOpen") === "1"; } catch {}
+  t.addEventListener("toggle", () => { try { localStorage.setItem("adoracja.freeOpen", t.open ? "1" : "0"); } catch {} });
+})();
 
 // ---- Start
 $("demo").hidden = live;
