@@ -77,6 +77,7 @@ header { display: grid; gap: 8px; }
 .tile > summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 14px; }
 .tile .tile-count { background: var(--empty-bg); color: var(--empty); border-radius: 999px; padding: 2px 10px; font-size: .9rem; white-space: nowrap; }
 .tile .tile-title { white-space: nowrap; }
+.tile-week { border-left-color: var(--accent); }
 .tile-body { display: grid; gap: 16px; padding: 0 16px 16px; }
 @media print { .tile { border: 0; } .tile > summary { display: none; } }
 .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-size: .9rem; font-weight: 500; }
@@ -295,7 +296,7 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
     <button type="button" class="mode" data-mode="standing">Deklaracja stała</button>
     <button type="button" class="mode" data-mode="account">Moje konto</button>
   </nav>
-  <p class="who" id="who"></p>
+  <p class="who" id="who" hidden></p>
 
   <section class="view" id="view-schedule">
     <p class="mode-lead" id="mode-lead"></p>
@@ -315,13 +316,18 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
         </section>
       </div>
     </details>
-    <section class="week-section" style="display:grid;gap:14px">
-      <h2 id="week-title">Cały tydzień</h2>
-      <p class="lead" id="week-lead">Liczba osób na każdą godzinę. Kliknij pole, aby się zapisać.</p>
-      <p class="print-only" id="print-note"></p>
-      <button type="button" class="btn ghost print-btn" id="print" hidden>Drukuj harmonogram (A4)</button>
-      <div class="week"><table id="week"></table></div>
-    </section>
+    <details class="tile tile-week" id="week-tile">
+      <summary><span class="tile-title">Harmonogram</span></summary>
+      <div class="tile-body">
+      <section class="week-section" style="display:grid;gap:14px">
+        <h2 id="week-title">Cały tydzień</h2>
+        <p class="lead" id="week-lead">Liczba osób na każdą godzinę. Kliknij pole, aby się zapisać.</p>
+        <p class="print-only" id="print-note"></p>
+        <button type="button" class="btn ghost print-btn" id="print" hidden>Drukuj harmonogram (A4)</button>
+        <div class="week"><table id="week"></table></div>
+      </section>
+      </div>
+    </details>
   </section>
 
   <section class="view" id="view-urgent" hidden></section>
@@ -1151,12 +1157,16 @@ $("print").addEventListener("click", () => {
 })();
 if (live && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js?api=" + encodeURIComponent(CONFIG.sheetUrl)).catch(() => {});
 
-// kafel „Wolne godziny”: domyślnie zwinięty, telefon pamięta, czy ktoś go rozwinął
-(function () {
-  const t = $("free-tile");
-  try { t.open = localStorage.getItem("adoracja.freeOpen") === "1"; } catch {}
-  t.addEventListener("toggle", () => { try { localStorage.setItem("adoracja.freeOpen", t.open ? "1" : "0"); } catch {} });
-})();
+// kafle „Wolne godziny” i „Harmonogram”: domyślnie zwinięte, telefon pamięta, czy ktoś je rozwinął
+[["free-tile", "adoracja.freeOpen"], ["week-tile", "adoracja.weekOpen"]].forEach(([id, key]) => {
+  const t = $(id);
+  try { t.open = localStorage.getItem(key) === "1"; } catch {}
+  t.addEventListener("toggle", () => { if (!printing) try { localStorage.setItem(key, t.open ? "1" : "0"); } catch {} });
+});
+// wydruk: harmonogram musi być rozwinięty
+let printing = false, weekWasOpen = false;
+window.addEventListener("beforeprint", () => { printing = true; weekWasOpen = $("week-tile").open; $("week-tile").open = true; });
+window.addEventListener("afterprint", () => { $("week-tile").open = weekWasOpen; setTimeout(() => printing = false, 0); });
 
 // ---- Start
 $("demo").hidden = live;
