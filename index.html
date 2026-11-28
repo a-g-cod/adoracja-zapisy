@@ -365,7 +365,7 @@ const ERRORS = {
   already_standing: "To Twoja stała godzina, w tym dniu już jesteś zapisany.",
   taken: "Ktoś właśnie zapisał się na tę godzinę. Wybierz inną wolną godzinę.",
 };
-const message = e => (e && e.detail) || (e && ERRORS[e.code]) || "Nie udało się. Sprawdź połączenie z internetem i spróbuj ponownie.";
+const message = e => (e && e.detail) || (e && ERRORS[e.code]) || (e && /^push_failed:/.test(e.code) && `${ERRORS.push_failed} (szczegóły: ${e.code.slice(12)})`) || "Nie udało się. Sprawdź połączenie z internetem i spróbuj ponownie.";
 const normPhone = p => { let d = String(p || "").replace(/\D/g, ""); if (d.length === 11 && d.startsWith("48")) d = d.slice(2); return /^\d{9}$/.test(d) ? d : ""; };
 const fmtPhone = p => String(p).replace(/^(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3");
 

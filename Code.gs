@@ -156,6 +156,9 @@ function doGet(e) {
       return { days: week_(start), today: today_(), hour: nowHour_() };
     }
     if (p.view === 'pushkey') return { key: vapid_().pub };
+    if (p.view === 'pushcheck') { // diagnostyka podpisu (adresat testowy, nieużywalny do wysyłki)
+      const a = vapidAuth_('https://test.invalid/x'); return { auth: a };
+    }
     if (p.view === 'inbox') return { messages: /^[0-9a-f]{64}$/.test(String(p.k)) ? inbox_(p.k).map(m => ({ id: m.id, title: m.title, body: m.body, url: m.url, tag: m.tag })) : [] };
     return { grid: standingGrid_() };
   });
@@ -283,7 +286,7 @@ function route_(q) {
       const s = subs_().find(x => x.key === key && x.user === u.id);
       if (!s) fail_('not_found');
       const code = deliver_(s, { title: 'Adoracja: próba powiadomienia', body: 'Działa! Tak będą wyglądać przypomnienia o Twoich godzinach.', url: './#konto', tag: 'test' }, 600);
-      if (!(code >= 200 && code < 300)) fail_('push_failed');
+      if (!(code >= 200 && code < 300)) fail_('push_failed:' + lastPush_);
       return {};
     }
     default:
@@ -396,15 +399,19 @@ function inbox_(key) {
   let box = []; try { box = JSON.parse(CacheService.getScriptCache().get('inbox_' + key) || '[]'); } catch (e) {}
   return box.filter(m => m.at > Date.now() - 6 * 3600 * 1000);
 }
+let lastPush_ = '';
 function deliver_(sub, msg, ttl) {
   const box = inbox_(sub.key);
   box.push(Object.assign({ id: newId_(), at: Date.now() }, msg));
   CacheService.getScriptCache().put('inbox_' + sub.key, JSON.stringify(box.slice(-10)), 6 * 3600);
   let code = 0;
   try {
-    code = UrlFetchApp.fetch(sub.ep, { method: 'post', payload: '', muteHttpExceptions: true,
-      headers: { Authorization: vapidAuth_(sub.ep), TTL: String(ttl || 3600), Urgency: 'high' } }).getResponseCode();
-  } catch (e) { code = 0; }
+    const res = UrlFetchApp.fetch(sub.ep, { method: 'post', payload: '', muteHttpExceptions: true,
+      headers: { Authorization: vapidAuth_(sub.ep), TTL: String(ttl || 3600), Urgency: 'high' } });
+    code = res.getResponseCode();
+    lastPush_ = code + ' ' + String(res.getContentText() || '').replace(/\s+/g, ' ').slice(0, 160);
+  } catch (e) { code = 0; lastPush_ = 'wyjątek: ' + String(e && e.message || e).slice(0, 160); }
+  if (code >= 400 || code === 0) console.log('Push ' + sub.ep.slice(0, 40) + '… → ' + lastPush_);
   if (code === 404 || code === 410) { // telefon wyrejestrował powiadomienia: usuń wpis
     const x = rows_('push').find(({ r }) => r[P.key] === sub.key);
     if (x) sheet_('push').deleteRow(x.row);
