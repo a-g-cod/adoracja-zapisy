@@ -1080,7 +1080,7 @@ function openUrgentCell(date, hour) {
     <p class="when">${esc(status)}</p>
     <div class="btns" style="display:grid;gap:10px">
       <button type="button" class="btn" data-u-kind="once" data-u-date="${date}" data-u-hour="${hour}">Przyjdę jednorazowo</button>
-      ${skippedStanding ? "" : `<button type="button" class="btn ghost" data-u-kind="standing" data-u-date="${date}" data-u-hour="${hour}">Przyjdę na stałe</button>`}
+      ${urgentData.grid[d.dow][hour] > 0 ? "" : `<button type="button" class="btn ghost" data-u-kind="standing" data-u-date="${date}" data-u-hour="${hour}">Przyjdę na stałe</button>`}
     </div>
     <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button></div></div>`);
 }
