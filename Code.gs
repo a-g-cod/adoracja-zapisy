@@ -205,6 +205,8 @@ function route_(q) {
         const u = auth_(q.token);
         uid = u.id; name = u.r[U.name]; phone = u.r[U.phone];
         if (rows_('once').some(({ r }) => r[O.user] === uid && r[O.date] === date && hourOf_(r[O.hour]) === hour)) fail_('duplicate');
+        // zalogowani mogą zająć tylko godzinę, w której nie ma jeszcze nikogo z kontem
+        if (week_(date)[0].declared[hour] > 0) fail_('taken');
       } else {
         name = String(q.name || '').trim();
         if (name.length < 3 || name.length > 80) fail_('invalid');
@@ -218,6 +220,8 @@ function route_(q) {
       const u = auth_(q.token), day = Number(q.day), hour = Number(q.hour);
       if (!(day >= 0 && day <= 6 && hour >= 0 && hour <= 23)) fail_('invalid');
       if (rows_('standing').some(({ r }) => r[S.user] === u.id && dayIndex_(r[S.day]) === day && hourOf_(r[S.hour]) === hour)) fail_('duplicate');
+      // deklaracja stała tylko na godzinę, w której nie ma jeszcze nikogo na stałe
+      if (standingGrid_()[day][hour] > 0) fail_('taken');
       append_('standing', [now_(), DAYS[day], hourLabel_(hour), u.r[U.name], u.r[U.phone], u.id, newId_()]);
       return { mine: mine_(u.id) };
     }

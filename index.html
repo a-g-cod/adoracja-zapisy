@@ -257,7 +257,7 @@ thead th small, tfoot th small { display: block; font-weight: 500; font-size: .8
     </section>
     <section class="week-section" style="display:grid;gap:14px">
       <h2 id="week-title">Cały tydzień</h2>
-      <p class="lead">Liczba osób na każdą godzinę. Kliknij pole, aby się zapisać.</p>
+      <p class="lead" id="week-lead">Liczba osób na każdą godzinę. Kliknij pole, aby się zapisać.</p>
       <p class="print-only" id="print-note"></p>
       <button type="button" class="btn ghost print-btn" id="print" hidden>Drukuj harmonogram (A4)</button>
       <div class="week"><table id="week"></table></div>
@@ -312,6 +312,7 @@ const ERRORS = {
   anon_too_far: "Bez konta można zapisać się najwyżej tydzień do przodu. Zaloguj się, aby wybrać późniejszy termin.",
   not_found: "Nie znaleziono tego terminu. Odśwież stronę.",
   duplicate: "Masz już zapis na ten termin.",
+  taken: "Ktoś właśnie zapisał się na tę godzinę. Wybierz inną wolną godzinę.",
 };
 const message = e => (e && ERRORS[e.code]) || "Nie udało się. Sprawdź połączenie z internetem i spróbuj ponownie.";
 const normPhone = p => { let d = String(p || "").replace(/\D/g, ""); if (d.length === 11 && d.startsWith("48")) d = d.slice(2); return /^\d{9}$/.test(d) ? d : ""; };
@@ -398,6 +399,9 @@ const demo = (() => {
         if (q.token) {
           const u = auth(q.token); user = u.id;
           if (db.once.some(o => o.user === user && o.date === q.date && o.hour === q.hour)) fail("duplicate");
+          const skipD = new Set(db.skips.map(k => k.date + "|" + k.decl));
+          const taken = db.standing.some(s => s.day === dowOf(q.date) && s.hour === q.hour && !skipD.has(q.date + "|" + s.id)) || db.once.some(o => o.user && o.date === q.date && o.hour === q.hour);
+          if (taken) fail("taken");
         } else {
           if (String(q.name || "").trim().length < 3) fail("invalid");
           if (q.date > addDays(t, ANON_DAYS_AHEAD)) fail("anon_too_far");
@@ -408,6 +412,7 @@ const demo = (() => {
       case "declare": {
         const u = auth(q.token);
         if (db.standing.some(s => s.user === u.id && s.day === q.day && s.hour === q.hour)) fail("duplicate");
+        if (db.standing.some(s => s.day === q.day && s.hour === q.hour)) fail("taken");
         db.standing.push({ id: id(), day: q.day, hour: q.hour, user: u.id });
         return { ok: true, mine: mine(u) };
       }
@@ -501,6 +506,7 @@ function renderSchedule() {
     $("next-week").title = state.session ? "" : "Bez konta można zapisać się najwyżej tydzień do przodu";
   }
   $("week-title").textContent = once ? "Cały tydzień" : "Cały tydzień (deklaracje stałe)";
+  $("week-lead").textContent = state.session ? "Liczba osób na każdą godzinę. Zapisać się możesz w polach z zerem, czyli tam, gdzie nikogo jeszcze nie ma." : "Liczba osób na każdą godzinę. Kliknij pole, aby się zapisać.";
   if (state.loadError || !state.cols) {
     $("summary").innerHTML = ""; $("tabs").innerHTML = ""; $("week").innerHTML = "";
     $("hours").innerHTML = state.loadError
@@ -514,6 +520,9 @@ function renderSchedule() {
   const col = cols[sel];
   const anonLimit = once && !state.session ? addDays(today(), ANON_DAYS_AHEAD) : null;
   const live = (c, h) => !(once && (isPast(c.date, h) || (anonLimit && c.date > anonLimit)));
+  // zalogowani zapisują się tylko tam, gdzie jeszcze nikogo nie ma
+  const onlyEmpty = !!state.session;
+  const open = (c, h) => live(c, h) && (!onlyEmpty || c.counts[h] === 0);
   const all = cols.flatMap(c => c.counts.filter((_, h) => live(c, h)));
   const empty = all.filter(n => n === 0).length, one = all.filter(n => n === 1).length;
   $("summary").innerHTML =
@@ -523,7 +532,10 @@ function renderSchedule() {
   $("tabs").innerHTML = cols.map((c, i) =>
     `<button class="tab" role="tab" aria-selected="${i === sel}" aria-label="${esc(c.long)}" data-col="${i}">${c.short}${c.sub ? `<small>${c.sub}</small>` : ""}${c.counts.some((n, h) => n === 0 && live(c, h)) ? '<span class="dot" aria-hidden="true"></span>' : ""}</button>`).join("");
   const label = once ? col.long : DAYS[col.day] + " (co tydzień)";
-  $("hours").innerHTML = `<p class="lead" style="font-weight:600;color:var(--ink)">${esc(label)}</p>` + col.counts.map((n, h) => live(col, h)
+  const freeHours = col.counts.map((n, h) => h).filter(h => open(col, h));
+  $("hours").innerHTML = `<p class="lead" style="font-weight:600;color:var(--ink)">${esc(label)}</p>` + (onlyEmpty
+    ? `<p class="muted">Pokazujemy tylko godziny, w których nikogo jeszcze nie ma${freeHours.length ? ` (${freeHours.length})` : ""}.</p>` + (freeHours.length ? "" : '<p class="notice">W tym dniu wszystkie godziny są już obsadzone. Dziękujemy! Wybierz inny dzień.</p>')
+    : "") + col.counts.map((n, h) => onlyEmpty && !open(col, h) ? "" : live(col, h)
     ? `<div class="hour is-${level(n)}" data-col="${sel}" data-hour="${h}">
          <span class="time">${range(h)}</span>
          <span class="count">${n === 0 ? "Nikt jeszcze nie jest zapisany" : `Zapisane: <strong>${people(n)}</strong>`}</span>
@@ -532,9 +544,11 @@ function renderSchedule() {
     : `<div class="hour is-past"><span class="time">${range(h)}</span><span class="count">${anonLimit && col.date > anonLimit ? "Zapis bez konta tylko tydzień do przodu" : "Ta godzina już minęła"}</span></div>`).join("");
   const head = cols.map(c => `<th scope="col" title="${esc(c.long)}">${c.short}${c.sub ? `<small>${c.sub}</small>` : ""}</th>`).join("");
   $("week").innerHTML = `<thead><tr><th></th>${head}</tr></thead><tbody>` +
-    Array.from({ length: 24 }, (_, h) => `<tr><th scope="row">${pad(h)}</th>${cols.map((c, i) => live(c, h)
+    Array.from({ length: 24 }, (_, h) => `<tr><th scope="row">${pad(h)}</th>${cols.map((c, i) => open(c, h)
       ? `<td><button class="cell ${level(c.counts[h])}" data-col="${i}" data-hour="${h}" aria-label="${esc(c.long)} ${range(h)}: ${people(c.counts[h])}">${c.counts[h]}</button></td>`
-      : `<td><button class="cell" disabled aria-label="${esc(c.long)} ${range(h)}: minęło">–</button></td>`).join("")}</tr>`).join("") +
+      : live(c, h)
+        ? `<td><button class="cell ${level(c.counts[h])}" disabled aria-label="${esc(c.long)} ${range(h)}: obsadzone, ${people(c.counts[h])}">${c.counts[h]}</button></td>`
+        : `<td><button class="cell" disabled aria-label="${esc(c.long)} ${range(h)}: niedostępne">–</button></td>`).join("")}</tr>`).join("") +
     `</tbody><tfoot><tr><th></th>${head}</tr></tfoot>`;
 }
 
@@ -753,7 +767,10 @@ function afterLogin(msg) {
     if (p.mode === "once") state.weekStart = p.weekStart;
     setMode(p.mode, async () => {
       const ci = state.cols ? state.cols.findIndex(c => p.mode === "standing" ? c.day === p.day : c.date === p.date) : -1;
-      if (ci >= 0) { state.sel = ci; renderSchedule(); openSignup(ci, p.hour); }
+      if (ci < 0) return;
+      state.sel = ci; renderSchedule();
+      if (state.cols[ci].counts[p.hour] > 0) toast("Ta godzina jest już obsadzona. Wybierz jedną z wolnych godzin.");
+      else openSignup(ci, p.hour);
     });
   } else renderAccount();
 }
