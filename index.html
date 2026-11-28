@@ -189,7 +189,11 @@ footer { color: var(--muted); font-size: .9rem; }
 .uday[open] > summary::after { content: "▴"; }
 .uday .ulist { display: grid; gap: 8px; padding: 0 12px 12px; }
 .urow { border: 1px solid var(--line); border-left: 6px solid var(--empty); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 8px; }
-.urow.skipped { border-left-color: var(--one); }
+.urow.guest { border-left-color: var(--one); background: var(--one-bg); }
+.urow.guest .why { color: var(--ink); }
+.ulegend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .9rem; color: var(--muted); margin: 0 0 10px; }
+.ulegend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--empty); }
+.ulegend span.g::before { background: var(--one); }
 .urow .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .urow .why { font-size: .9rem; color: var(--muted); }
 .urow .btns { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -501,8 +505,15 @@ function logout(silent) {
 }
 
 // ---- Ładowanie danych
-const today = () => state.serverToday || todayIso();
-const isPast = (date, h) => date < today() || (date === today() && h < (state.serverHour ?? new Date().getHours()));
+// bieżący czas w Polsce (strona może być otwarta długo, więc liczymy go za każdym razem)
+function nowPl() {
+  try {
+    const t = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Warsaw", hour12: false });
+    return { date: t.slice(0, 10), hour: +t.slice(11, 13) };
+  } catch { return { date: state.serverToday || todayIso(), hour: state.serverHour ?? new Date().getHours() }; }
+}
+const today = () => nowPl().date;
+const isPast = (date, h) => { const n = nowPl(); return date < n.date || (date === n.date && h < n.hour); };
 
 async function loadSchedule() {
   state.loadError = false;
@@ -568,13 +579,13 @@ function renderSchedule() {
   const freeHours = col.counts.map((n, h) => h).filter(h => open(col, h));
   $("hours").innerHTML = `<p class="lead" style="font-weight:600;color:var(--ink)">${esc(label)}</p>` + (onlyEmpty
     ? `<p class="muted">Na liście pokazujemy tylko godziny, w których nikogo jeszcze nie ma${freeHours.length ? ` (${freeHours.length})` : ""}. Na pozostałe zapiszesz się w tabeli tygodnia poniżej.</p>` + (freeHours.length ? "" : '<p class="notice">W tym dniu wszystkie godziny są już obsadzone. Dziękujemy! Możesz dołączyć do dowolnej godziny w tabeli poniżej.</p>')
-    : "") + col.counts.map((n, h) => onlyEmpty && !open(col, h) ? "" : live(col, h)
+    : "") + col.counts.map((n, h) => (onlyEmpty && !open(col, h)) || (once && isPast(col.date, h)) ? "" : live(col, h)
     ? `<div class="hour is-${level(n)}" data-col="${sel}" data-hour="${h}">
          <span class="time">${range(h)}</span>
          <span class="count">${n === 0 ? "Nikt jeszcze nie jest zapisany" : `Zapisane: <strong>${people(n)}</strong>`}</span>
          <button class="btn${n >= 2 ? " ghost" : ""}" data-col="${sel}" data-hour="${h}">Zapisz się</button>
        </div>`
-    : `<div class="hour is-past"><span class="time">${range(h)}</span><span class="count">${anonLimit && col.date > anonLimit ? "Zapis bez konta tylko tydzień do przodu" : "Ta godzina już minęła"}</span></div>`).join("");
+    : `<div class="hour is-past"><span class="time">${range(h)}</span><span class="count">${anonLimit && col.date > anonLimit ? "Zapis bez konta tylko tydzień do przodu" : ""}</span></div>`).join("");
   const head = cols.map(c => `<th scope="col" title="${esc(c.long)}">${c.short}${c.sub ? `<small>${c.sub}</small>` : ""}</th>`).join("");
   $("week").innerHTML = `<thead><tr><th></th>${head}</tr></thead><tbody>` +
     Array.from({ length: 24 }, (_, h) => `<tr><th scope="row">${pad(h)}</th>${cols.map((c, i) => live(c, h)
@@ -859,18 +870,29 @@ async function loadUrgent(silent) {
   const badge = $("urgent-badge"); badge.textContent = gaps.length; badge.hidden = !gaps.length;
   if (!silent || state.mode === "urgent") renderUrgent();
 }
+let lastHourKey = null;
+setInterval(() => {
+  const n = nowPl(), k = n.date + "|" + n.hour;
+  if (lastHourKey && k !== lastHourKey) {
+    if (urgentData) { const g = urgentGaps(), b = $("urgent-badge"); b.textContent = g.length; b.hidden = !g.length; }
+    if (state.mode === "urgent") renderUrgent(); else if (state.cols && (state.mode === "once" || state.mode === "standing")) renderSchedule();
+  }
+  lastHourKey = k;
+}, 30000);
 function urgentGaps() {
   if (!urgentData) return [];
   const out = [];
   urgentData.days.forEach(d => (d.declared || d.counts).forEach((n, h) => {
-    if (n === 0 && !isPast(d.date, h)) out.push({ date: d.date, hour: h, noStanding: urgentData.grid[d.dow][h] === 0 });
+    if (n === 0 && !isPast(d.date, h)) out.push({ date: d.date, hour: h, noStanding: urgentData.grid[d.dow][h] === 0,
+      guests: d.declared ? (d.counts[h] || 0) - n : 0 });
   }));
   return out;
 }
 function renderUrgent() {
   if (state.mode !== "urgent") return;
   const gaps = urgentGaps(), v = $("view-urgent");
-  const intro = `<p class="mode-lead"><strong>Tu brakuje osób w najbliższym tygodniu.</strong> To godziny, w których nikt nie jest zadeklarowany${gaps.length ? ` (${gaps.length})` : ""}. Wybierz, czy przyjdziesz jednorazowo, czy będziesz przychodzić na stałe co tydzień. Do zapisu potrzebne jest konto.</p>`;
+  const intro = `<p class="mode-lead"><strong>Tu brakuje osób w najbliższym tygodniu.</strong> To godziny, w których nikt nie jest zadeklarowany${gaps.length ? ` (${gaps.length})` : ""}. Wybierz, czy przyjdziesz jednorazowo, czy będziesz przychodzić na stałe co tydzień. Do zapisu potrzebne jest konto.</p>
+    <p class="ulegend"><span>nikogo nie ma</span><span class="g">jest osoba bez rejestracji, brak deklaracji</span></p>`;
   if (!gaps.length) { v.innerHTML = intro + '<p class="notice">W najbliższym tygodniu wszystkie godziny są obsadzone. Dziękujemy!</p>'; return; }
   const byDay = {};
   gaps.forEach(g => (byDay[g.date] = byDay[g.date] || []).push(g));
@@ -878,8 +900,10 @@ function renderUrgent() {
     <details class="uday"${i === 0 ? " open" : ""}>
       <summary><span>${esc(dateLong(date))}${date === today() ? " (dziś)" : ""}</span><span class="tag">${byDay[date].length} ${byDay[date].length === 1 ? "brak" : byDay[date].length < 5 ? "braki" : "braków"}</span></summary>
       <div class="ulist">${byDay[date].map(g => `
-        <div class="urow${g.noStanding ? "" : " skipped"}">
-          <div class="top"><span class="time">${range(g.hour)}</span><span class="why">${g.noStanding ? "Brak stałej osoby w tej godzinie" : "Stały uczestnik odwołał ten dzień"}</span></div>
+        <div class="urow${g.guests ? " guest" : ""}">
+          <div class="top"><span class="time">${range(g.hour)}</span><span class="why">${g.guests
+            ? `Zapisana ${people(g.guests)} bez rejestracji, ale brak deklaracji`
+            : g.noStanding ? "Nikt nie jest zapisany ani zadeklarowany" : "Stały uczestnik odwołał ten dzień, nikt go nie zastępuje"}</span></div>
           <div class="btns">
             <button type="button" class="btn" data-u-kind="once" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę jednorazowo</button>
             <button type="button" class="btn ghost" data-u-kind="standing" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę na stałe</button>
