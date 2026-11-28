@@ -143,11 +143,11 @@ thead th { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; bac
 tfoot th { padding: 8px 3px; font-weight: 600; }
 tbody th { color: var(--muted); font-weight: 500; text-align: right; padding-right: 10px; white-space: nowrap; }
 .cell { width: 100%; min-height: 30px; border: 0; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; }
-.cell.empty { background: var(--empty-bg); color: var(--empty); }
-.cell.one { background: var(--one-bg); color: var(--one); }
-.cell.ok { background: var(--ok-bg); color: var(--ok); }
-.cell.skip { background: var(--skip-bg); color: var(--skip); }
-.cell.gone { background: var(--gone-bg); color: var(--gone-ink); box-shadow: inset 0 0 0 1px var(--gone-line); }
+.cell.empty { background: var(--sw-empty); color: #ffffff; }
+.cell.one { background: var(--sw-one); color: #1a1a1a; }
+.cell.ok { background: var(--sw-ok); color: #ffffff; }
+.cell.skip { background: var(--sw-skip); color: #1a1a1a; }
+.cell.gone { background: var(--sw-gone); color: #ffffff; box-shadow: inset 0 0 0 1px var(--gone-line); }
 
 /* in-page dialog */
 .overlay { position: fixed; inset: 0; background: rgb(10 14 30 / .55); display: grid; place-items: center; padding: 16px; z-index: 20; }
@@ -218,6 +218,9 @@ footer { color: var(--muted); font-size: .9rem; }
   th, td { padding: 1px 2px; font-size: 9.5pt; border: 1px solid #999; }
   .cell { min-height: 0; padding: 2px 0; border-radius: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .cell.empty::after { content: " – wolne"; font-weight: 400; }
+  .cell.empty { background: var(--empty-bg); } .cell.one { background: var(--one-bg); } .cell.ok { background: var(--ok-bg); }
+  .cell.skip { background: var(--skip-bg); } .cell.gone { background: var(--gone-bg); }
+  .cell:is(.empty, .one, .ok, .skip) { color: #000; }
 }
 @media (prefers-reduced-motion: no-preference) { .tab, .btn, .cell { transition: background-color .15s, color .15s; } }
 
