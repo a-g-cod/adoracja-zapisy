@@ -46,7 +46,8 @@ Znaczenie pól dnia:
 | `register` | name, phone, email?, pin | — | nowe konto; zwraca `token`, `user`, `mine` |
 | `login` | phone, pin | — | `token`, `user`, `mine`; 5 błędów = blokada na 15 min |
 | `me` | token | tak | aktualne dane i terminy |
-| `once` | date, hour, token? lub name, phone? | nie | zapis jednorazowy; na własny odwołany stały termin: przywrócenie (`restored: true`) |
+| `once` | date, hour, token? lub name, phone? | nie | zapis jednorazowy; na własny odwołany stały termin: przywrócenie (`restored: true`); gość dostaje `id` zapisu |
+| `claim` | token, items[{date, hour, name, id?}] | tak | przeniesienie zapisów bez konta z tego telefonu do konta: po `id` albo (starsze, bez `id`) po imieniu i nazwisku równym nazwie konta i tym samym lub pustym telefonie; zwraca `claimed`, `done`, `mine` |
 | `declare` | token, day, hour | tak | deklaracja stała |
 | `cancelOnce` | token, id | tak | usunięcie własnego zapisu jednorazowego |
 | `skip` / `unskip` | token, id, date | tak | odwołanie / przywrócenie jednego dnia deklaracji |
@@ -110,6 +111,7 @@ Wydruk A4 używa odcieni szarości.
 - **Belki**: `.bar` z przyciskiem `.mode` i `.bar-body`; `setMode()` → `placeView()` przenosi właściwy widok do otwartej belki.
 - **Historia**: zmiana trybu i otwarcie okna dodają wpis `history.pushState`, więc przycisk Wstecz zamyka okno, potem wraca do poprzedniej belki.
 - **Czas**: liczony w strefie `Europe/Warsaw` (`nowPl()`), minione godziny są ukryte na listach i wyłączone w tabelach.
+- **Zapisy gościa**: `localStorage["adoracja.guest"]` = `[{date, hour, name, id}]`; `claimGuest()` po zalogowaniu i przy starcie wysyła `claim` i usuwa przeniesione.
 - **Sesja**: `localStorage["adoracja.session"]` = `{token, user}`. Stan kafli: `adoracja.freeOpen`, `adoracja.weekOpen`, `adoracja.uFreeOpen`, `adoracja.uWeekOpen`.
 - **Tryb demonstracyjny**: gdy `CONFIG.sheetUrl` jest pusty, obiekt `demo` odtwarza logikę serwera w pamięci przeglądarki (z przykładowymi danymi, także pomarańczową i czarną godziną).
 - **Pilne** wczytują się dopiero po rozwinięciu belki, żeby start strony był szybki.

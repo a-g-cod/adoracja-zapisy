@@ -590,8 +590,21 @@ const demo = (() => {
           if (String(q.name || "").trim().length < 3) fail("invalid");
           if (q.date > addDays(t, ANON_DAYS_AHEAD)) fail("anon_too_far");
         }
-        db.once.push({ id: id(), date: q.date, hour: q.hour, user });
-        return user ? { ok: true, mine: mine(auth(q.token)) } : { ok: true };
+        const oid = id(); db.once.push({ id: oid, date: q.date, hour: q.hour, user, name: String(q.name || "").trim() });
+        return user ? { ok: true, mine: mine(auth(q.token)) } : { ok: true, id: oid };
+      }
+      case "claim": {
+        const u = auth(q.token), t = todayIso(), done = []; let claimed = 0;
+        const norm = v => String(v || "").trim().replace(/\s+/g, " ").toLowerCase();
+        for (const it of (q.items || []).slice(0, 30)) {
+          if (it.date < t || (it.date === t && it.hour < nowHour())) { done.push(it); continue; }
+          const x = db.once.find(o => !o.user && o.date === it.date && o.hour === it.hour && (it.id ? o.id === it.id : norm(o.name) === norm(it.name) && norm(it.name) === norm(u.name)));
+          if (!x) continue;
+          const dup = db.once.some(o => o.user === u.id && o.date === it.date && o.hour === it.hour) || db.standing.some(s => s.user === u.id && s.day === dowOf(it.date) && s.hour === it.hour);
+          if (dup) { if (it.id) db.once.splice(db.once.indexOf(x), 1); done.push(it); continue; }
+          x.user = u.id; claimed++; done.push(it);
+        }
+        return { ok: true, claimed, done, mine: mine(u) };
       }
       case "declare": {
         const u = auth(q.token);
@@ -643,7 +656,23 @@ let busy = false;
 
 function loadSession() { try { return JSON.parse(localStorage.getItem("adoracja.session") || "null"); } catch { return null; } }
 function saveSession(s) { try { s ? localStorage.setItem("adoracja.session", JSON.stringify(s)) : localStorage.removeItem("adoracja.session"); } catch {} }
-function setSession(token, user, mine) { state.session = { token, user }; state.mine = mine || state.mine; saveSession(state.session); }
+function setSession(token, user, mine) { state.session = { token, user }; state.mine = mine || state.mine; saveSession(state.session); claimGuest(); }
+// po zalogowaniu zapisy bez konta z tego telefonu same przechodzą do konta (serwer sprawdza ID zapisu albo imię i nazwisko)
+let claiming = false;
+async function claimGuest() {
+  const l = guestList();
+  if (!state.session || !l.length || claiming) return;
+  claiming = true;
+  try {
+    const d = await apiPost({ action: "claim", token: state.session.token, items: l });
+    const gone = new Set((d.done || []).map(x => x.date + "|" + x.hour));
+    try { localStorage.setItem("adoracja.guest", JSON.stringify(guestList().filter(x => !gone.has(x.date + "|" + x.hour)))); } catch {}
+    if (d.mine) state.mine = d.mine;
+    if (d.claimed) toast(d.claimed === 1 ? "Zapis zrobiony bez konta przeniesiono do Twojego konta." : `Zapisy zrobione bez konta (${d.claimed}) przeniesiono do Twojego konta.`);
+    renderGuestMine(); if (state.mode === "account") renderAccount();
+    if (d.claimed && state.mode !== "account" && state.cols) loadSchedule();
+  } catch {} finally { claiming = false; }
+}
 function logout(silent) {
   state.session = null; state.mine = null; saveSession(null);
   if (state.weekStart !== todayIso()) { state.weekStart = todayIso(); state.cols = null; }
@@ -662,20 +691,25 @@ function nowPl() {
 const today = () => nowPl().date;
 const isPast = (date, h) => { const n = nowPl(); return date < n.date || (date === n.date && h < n.hour); };
 
+let loadSeq = 0;
 async function loadSchedule() {
+  const seq = ++loadSeq, mode = state.mode, stale = () => seq !== loadSeq || state.mode !== mode; // nowsze wczytanie albo zmiana belki
   state.loadError = false;
   $("hours").innerHTML = '<p class="loading">Wczytywanie harmonogramu…</p>';
   $("week").innerHTML = ""; $("tabs").innerHTML = ""; $("summary").innerHTML = "";
   try {
     if (state.mode === "once") {
       const d = await apiGet({ view: "week", start: state.weekStart });
+      if (stale()) return;
       state.serverToday = d.today || todayIso(); state.serverHour = d.hour ?? new Date().getHours();
       state.cols = d.days.map(x => ({ date: x.date, day: x.dow, short: SHORT[x.dow], sub: dateShort(x.date), long: dateLong(x.date), all: x.counts, declared: x.declared || x.counts, skipped: x.skipped, withdrawn: x.withdrawn }));
     } else {
       const d = await apiGet({});
+      if (stale()) return;
       state.cols = DAYS.map((name, i) => ({ day: i, short: SHORT[i], sub: "", long: name, counts: d.grid[i], withdrawn: d.gone ? d.gone[i] : null }));
     }
   } catch (e) {
+    if (stale()) return;
     state.cols = null; state.loadError = true;
   }
   renderSchedule();
@@ -842,7 +876,7 @@ function openSignup(ci, h) {
         const d = await apiPost(body);
         if (d.mine) state.mine = d.mine;
         state.pending = null; busy = false;
-        if (!state.session && !d.restored) { guestAdd(c.date, h, body.name); renderGuestMine(true); showGuestConfirm(c.date, h); loadSchedule(); return; }
+        if (!state.session && !d.restored) { guestAdd(c.date, h, body.name, d.id); renderGuestMine(true); showGuestConfirm(c.date, h); loadSchedule(); return; }
         closeDialog();
         toast(d.restored ? `Przywrócono Twój stały termin: ${c.long}, ${range(h)}.` : `Zapisano: ${c.long}, ${range(h)}. Dziękujemy!` + (created ? " Konto założone, zapamiętaj swój PIN." : ""));
         loadSchedule();
@@ -962,7 +996,7 @@ function renderAccount() {
     <div class="cards">
       <section class="card"><h2>Moja deklaracja stała</h2><div class="items">${standing}</div></section>
       <section class="card"><h2>Moje zapisy jednorazowe</h2><div class="items">${once}</div></section>
-      ${guestList().length ? `<section class="card guest-mine"><h2>Zapisy z tego telefonu bez konta</h2><p class="muted">Zrobione przed zalogowaniem. Odwołanie: kontakt z koordynatorem.</p>${guestRows(guestList())}</section>` : ""}
+      ${guestList().length ? `<section class="card guest-mine"><h2>Zapisy z tego telefonu bez konta</h2><p class="muted">Tych zapisów nie dało się przenieść do konta (np. zapis na inne imię i nazwisko). Odwołanie: kontakt z koordynatorem.</p>${guestRows(guestList())}</section>` : ""}
       <section class="card" id="card-push"><h2>Powiadomienia na telefonie</h2><div id="push-box"><p class="loading">Sprawdzam…</p></div></section>
       <section class="card"><h2>Moje dane</h2>
         <p><strong>${esc(u.name)}</strong><br><span class="muted">tel. ${esc(fmtPhone(u.phone))}${u.email ? `<br>${esc(u.email)}` : ""}</span></p>
@@ -1314,8 +1348,8 @@ function guestList() {
   return (Array.isArray(l) ? l : []).filter(x => x && x.date && !isPast(x.date, x.hour + 1))
     .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
 }
-function guestAdd(date, hour, name) {
-  const l = guestList().filter(x => !(x.date === date && x.hour === hour)); l.push({ date, hour, name });
+function guestAdd(date, hour, name, id) {
+  const l = guestList().filter(x => !(x.date === date && x.hour === hour)); l.push(id ? { date, hour, name, id } : { date, hour, name });
   try { localStorage.setItem("adoracja.guest", JSON.stringify(l)); } catch {}
 }
 function guestRemove(date, hour) {
@@ -1471,7 +1505,7 @@ $("demo").hidden = live;
 state.session = loadSession();
 const startMode = Object.keys(HASH).find(k => HASH[k] === location.hash.slice(1)) || "once";
 setMode(startMode, null, "none"); histSet({ mode: startMode }, false);
-if (state.session) refreshMine();
+if (state.session) refreshMine().finally(claimGuest);
 </script>
 
 </body>

@@ -272,11 +272,39 @@ function route_(q) {
         if (String(q.phone || '').trim()) { phone = normPhone_(q.phone); if (!phone) fail_('invalid'); }
         if (date > addDays_(today, ANON_DAYS_AHEAD)) fail_('anon_too_far');
       }
-      append_('once', [now_(), date, DAYS[dowOf_(date)], hourLabel_(hour), name, phone, uid, newId_()]);
+      const oid = newId_();
+      append_('once', [now_(), date, DAYS[dowOf_(date)], hourLabel_(hour), name, phone, uid, oid]);
       // w zakładce zapisów: zielony = z kontem, żółty = bez rejestracji
       const sh = sheet_('once'); sh.getRange(sh.getLastRow(), 1, 1, SHEETS.once.header.length).setBackground(uid ? '#d9ead3' : '#fff2cc');
       if (uid) setStatus_(uid);
-      return uid ? { mine: mine_(uid) } : {};
+      // gość dostaje ID zapisu (nigdzie publicznie nie pokazywane), żeby po założeniu konta przenieść zapis do konta
+      return uid ? { mine: mine_(uid) } : { id: oid };
+    }
+    case 'claim': {
+      // przeniesienie zapisów bez konta, zapamiętanych na tym telefonie, do konta zalogowanej osoby
+      const u = auth_(q.token), items = Array.isArray(q.items) ? q.items.slice(0, 30) : [];
+      const norm = v => String(v || '').replace(/^'/, '').trim().replace(/\s+/g, ' ').toLowerCase();
+      const today = today_(), nh = nowHour_(), sh = sheet_('once');
+      let claimed = 0; const done = [];
+      for (const it of items) {
+        const date = String(it.date || ''), hour = Number(it.hour);
+        if (!isDate_(date) || !(hour >= 0 && hour <= 23)) continue;
+        if (date < today || (date === today && hour < nh)) { done.push({ date, hour }); continue; }
+        const rows = rows_('once');
+        const x = rows.find(({ r }) => !r[O.user] && r[O.date] === date && hourOf_(r[O.hour]) === hour && (it.id
+          ? r[O.id] === String(it.id)
+          // starsze zapisy bez ID: to samo imię i nazwisko co w koncie i ten sam (albo pusty) telefon
+          : norm(r[O.name]) === norm(it.name) && norm(it.name) === norm(u.r[U.name]) && (!r[O.phone] || r[O.phone] === u.r[U.phone])));
+        if (!x) continue;
+        const dup = rows.some(({ r }) => r[O.user] === u.id && r[O.date] === date && hourOf_(r[O.hour]) === hour) ||
+          rows_('standing').some(({ r }) => r[S.user] === u.id && dayIndex_(r[S.day]) === dowOf_(date) && hourOf_(r[S.hour]) === hour);
+        if (dup) { if (it.id) sh.deleteRow(x.row); done.push({ date, hour }); continue; } // ta sama osoba już ma ten termin
+        sh.getRange(x.row, O.name + 1, 1, 3).setValues([[safe_(u.r[U.name]), safe_(x.r[O.phone] || u.r[U.phone]), u.id]]);
+        sh.getRange(x.row, 1, 1, SHEETS.once.header.length).setBackground('#d9ead3');
+        claimed++; done.push({ date, hour });
+      }
+      if (claimed) setStatus_(u.id);
+      return { claimed, done, mine: mine_(u.id) };
     }
     case 'declare': {
       const u = auth_(q.token), day = Number(q.day), hour = Number(q.hour);
