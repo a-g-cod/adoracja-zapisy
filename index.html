@@ -270,6 +270,7 @@ footer { color: var(--muted); font-size: .9rem; }
 .menu a { display: block; padding: 14px 16px; border-radius: 10px; color: var(--ink); font-weight: 600; text-decoration: none; font-size: 1.05rem; box-shadow: inset 6px 0 0 var(--c, var(--accent)); }
 .menu a:hover { background: var(--bg); }
 .menu a[aria-current="page"] { background: var(--bg); }
+.menu a.out { --c: var(--accent); margin-bottom: 6px; border-bottom: 1px solid var(--line); border-radius: 10px 10px 0 0; }
 .menu a.urgent { --c: var(--sw-empty); } .menu a.go { --c: var(--sw-ok); } .menu a.guest { --c: var(--sw-one); }
 .bar { scroll-margin-top: 76px; }
 @media print { .menu-btn, .menu { display: none !important; } }
@@ -356,6 +357,7 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
 </button>
 <nav class="menu" id="menu" aria-label="Menu" hidden>
+  <a href="#" class="out" id="menu-logout" hidden>Wyloguj się</a>
   <a href="#" class="guest" data-menu="mine" hidden>Moje zapisy</a>
   <a href="#konto" class="go" data-menu="account">Zaloguj się</a>
   <a href="#pilne" class="urgent" data-menu="urgent">Pilne deklaracje</a>
@@ -1330,6 +1332,7 @@ function renderWho() {
   });
   // zapis jednorazowy: zielony dla zalogowanych, żółty dla osób bez rejestracji
   const on = document.querySelector('.mode[data-mode="once"]'); if (on) { on.classList.toggle("go", !!state.session); on.classList.toggle("guest", !state.session); }
+  const lo = $("menu-logout"); if (lo) lo.hidden = !state.session;
   const mo = document.querySelector('[data-menu="once"]'); if (mo) { mo.classList.toggle("go", !!state.session); mo.classList.toggle("guest", !state.session); }
   $("who").innerHTML = state.session
     ? `<span>Zalogowano: <strong>${esc(state.session.user.name)}</strong></span><button type="button" class="linkbtn" data-mode="account">Moje terminy</button><button type="button" class="linkbtn" data-act="logout">Wyloguj</button>`
@@ -1409,6 +1412,7 @@ document.addEventListener("click", e => {
   if (t.closest("#menu-btn")) { setMenu($("menu").hidden); return; }
   const ics = t.closest("[data-ics]"); if (ics) { const [d, h] = ics.dataset.ics.split("|"); downloadIcs(d, +h); return; }
   const cl = t.closest("[data-claim]"); if (cl) { claimGuest(cl); return; }
+  if (t.closest("#menu-logout")) { e.preventDefault(); setMenu(false); if (!busy) logout(); return; }
   const mi = t.closest("[data-menu]");
   if (mi && mi.dataset.menu === "mine") { e.preventDefault(); setMenu(false); const g = $("guest-mine-bar"); g.open = true; requestAnimationFrame(() => g.scrollIntoView({ block: "start" })); return; }
   if (mi) {

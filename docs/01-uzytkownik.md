@@ -14,7 +14,7 @@ Ponowne dotknięcie otwartej belki ją zwija.
 | **Zapis jednorazowy** | żółta (bez logowania) / zielona (po zalogowaniu) | zapis na konkretny dzień i godzinę |
 | **Deklaracja stała** | zielona | stała godzina co tydzień |
 
-Przycisk **menu (☰)** w lewym górnym rogu jest zawsze widoczny, także podczas przewijania. Otwiera listę belek; wybranie pozycji otwiera tę belkę i przewija do niej.
+Przycisk **menu (☰)** w lewym górnym rogu jest zawsze widoczny, także podczas przewijania. Otwiera listę belek; wybranie pozycji otwiera tę belkę i przewija do niej. Po zalogowaniu na samej górze menu jest **Wyloguj się**.
 
 Nazwy belek zależą od zalogowania: bez logowania są opisowe, po zalogowaniu zachęcają do działania.
 
