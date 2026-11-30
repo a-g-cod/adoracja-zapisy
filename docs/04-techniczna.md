@@ -53,7 +53,7 @@ Znaczenie pól dnia:
 | `cancelOnce` | token, id | tak | usunięcie własnego zapisu jednorazowego |
 | `skip` / `unskip` | token, id, date | tak | odwołanie / przywrócenie jednego dnia deklaracji |
 | `undeclare` | token, id | tak | rezygnacja; wpis do „Rezygnacje” |
-| `calKey` | token, reset? | tak | prywatny klucz subskrypcji kalendarza: `<ID>.<HMAC(ID:cal:wersja, SECRET)>`; `reset` podnosi wersję (`calv_<ID>` we Właściwościach skryptu), więc stary adres przestaje działać |
+| `calKey` | token, reset? | tak | prywatny klucz subskrypcji kalendarza: `<ID>.<HMAC(ID:cal:wersja, SECRET)>`; `reset` podnosi wersję (`calv_<ID>` we Właściwościach skryptu), więc stary adres przestaje działać (interfejs obecnie tego nie używa; koordynator może unieważnić adres, zmieniając `calv_<ID>`) |
 | `pushSave` / `pushGet` / `pushTest` | token, endpoint, reminders?, urgent? | tak | ustawienia i test powiadomień |
 
 Kody błędów: `invalid`, `auth`, `bad_login`, `locked`, `phone_exists`, `duplicate`, `already_standing`,

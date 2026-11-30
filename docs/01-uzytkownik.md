@@ -106,8 +106,8 @@ w telefonie lub na komputerze (Kalendarz Google, iPhone, Outlook). Kalendarz sam
 Twojej adoracji (stałe jako seria co tydzień i jednorazowe), więc nowe zapisy same się pojawiają,
 a odwołane same znikają. Kalendarz Google odświeża je co kilka godzin (czasem do doby).
 
-Aplikacja nie ma dostępu do Twojego kalendarza i nie widzi innych wydarzeń. Adres subskrypcji jest prywatny;
-przycisk **Wygeneruj nowy adres** unieważnia stary (wtedy trzeba dodać nowy w kalendarzu).
+Aplikacja nie ma dostępu do Twojego kalendarza i nie widzi innych wydarzeń. Do wyboru są dwa przyciski:
+**Dodaj do Kalendarza Google (Android)** i **Dodaj do kalendarza w iPhonie lub Outlooku**.
 
 ## Zapis jednorazowy z kontem
 
