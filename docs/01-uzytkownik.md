@@ -20,7 +20,7 @@ Nazwy belek zależą od zalogowania: bez logowania są opisowe, po zalogowaniu z
 
 | Bez logowania | Po zalogowaniu |
 |---|---|
-| Moje zapisy (zapisy bez konta z tego telefonu) | (w Moim koncie) |
+| Moje zapisy (zapisy bez konta z tego urządzenia) | (w Moim koncie) |
 | Zaloguj się | Moje konto |
 | Zapisz się jednorazowo | Uzupełnij pilne braki |
 | Wykaz deklaracji stałych | Zadeklaruj się na stałe |
@@ -65,13 +65,13 @@ Bez PIN-u zapis jest zwykłym zapisem bez konta (opis poniżej).
 Jeśli numer ma już konto, strona poprosi o zalogowanie (link **Masz już konto? Zaloguj się**).
 
 Po zapisie bez konta zostaje na ekranie okno z dniem i godziną (zamyka się przyciskiem **OK**).
-Termin jest też zapamiętany **na tym telefonie**: dla osób niezalogowanych pierwsza belka na stronie to
+Termin jest też zapamiętany **na tym urządzeniu**: dla osób niezalogowanych pierwsza belka na stronie to
 **Moje zapisy** (termin jest tam do czasu, aż minie).
-Po zalogowaniu na tym telefonie takie zapisy widać w **Moim koncie** w sekcji „Zapisy z tego telefonu bez konta”.
+Po zalogowaniu na tym urządzeniu takie zapisy widać w **Moim koncie** w sekcji „Zapisy z tego urządzenia bez konta”.
 Przycisk **Przenieś do mojego konta** dołącza je do konta: wtedy można je samodzielnie odwołać i widać je na innych urządzeniach.
 Starsze zapisy (sprzed 1.12.2026) dadzą się przenieść tylko wtedy, gdy imię i nazwisko jest takie samo jak w koncie. Przy każdym zapisie jest przycisk
 **Dodaj do kalendarza**: pobiera plik kalendarza z wydarzeniem i przypomnieniem godzinę wcześniej.
-Zapamiętanie działa tylko w tej przeglądarce na tym telefonie; wyczyszczenie danych przeglądarki je usuwa.
+Zapamiętanie działa tylko w tej przeglądarce na tym urządzeniu; wyczyszczenie danych przeglądarki je usuwa.
 Dopóki zapis nie jest w koncie, nie odwołasz go sam. W razie potrzeby skontaktuj się z koordynatorem.
 
 ## Konto

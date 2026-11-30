@@ -47,7 +47,7 @@ Znaczenie pól dnia:
 | `login` | phone, pin | — | `token`, `user`, `mine`; 5 błędów = blokada na 15 min |
 | `me` | token | tak | aktualne dane i terminy |
 | `once` | date, hour, token? lub name, phone? | nie | zapis jednorazowy; na własny odwołany stały termin: przywrócenie (`restored: true`); gość dostaje `id` zapisu |
-| `claim` | token, items[{date, hour, name, id?}] | tak | przeniesienie zapisów bez konta z tego telefonu do konta: po `id` albo (starsze, bez `id`) po imieniu i nazwisku równym nazwie konta i tym samym lub pustym telefonie; zwraca `claimed`, `done`, `mine` |
+| `claim` | token, items[{date, hour, name, id?}] | tak | przeniesienie zapisów bez konta z tego urządzenia do konta: po `id` albo (starsze, bez `id`) po imieniu i nazwisku równym nazwie konta i tym samym lub pustym telefonie; zwraca `claimed`, `done`, `mine` |
 | `declare` | token, day, hour | tak | deklaracja stała |
 | `cancelOnce` | token, id | tak | usunięcie własnego zapisu jednorazowego |
 | `skip` / `unskip` | token, id, date | tak | odwołanie / przywrócenie jednego dnia deklaracji |
