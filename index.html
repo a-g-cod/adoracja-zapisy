@@ -274,12 +274,14 @@ footer { color: var(--muted); font-size: .9rem; }
 .bar { scroll-margin-top: 76px; }
 @media print { .menu-btn, .menu { display: none !important; } }
 /* moje zapisy bez konta (pamiętane na tym telefonie) */
-.guest-mine { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: inset 8px 0 0 var(--sw-one); padding: 14px 16px 14px 24px; display: grid; gap: 10px; }
-.guest-mine h2 { font-size: 1.1rem; }
+.gbar > summary { list-style: none; }
+.gbar > summary::-webkit-details-marker { display: none; }
+.gbar[open] > summary.mode::after { content: "▴"; }
+.gbar[open] > summary.mode { background: var(--bg); }
 .guest-mine .gm-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
 .guest-mine .gm-when { font-weight: 600; }
 .confirm-when { font-size: 1.35rem; font-weight: 700; color: var(--ink); background: var(--one-bg); border-left: 8px solid var(--sw-one); border-radius: 10px; padding: 12px 14px; }
-@media print { .guest-mine { display: none !important; } }
+@media print { .gbar { display: none !important; } }
 .modes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .bar-body input { min-width: 0; }
 .bar { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: clip; } /* clip, nie hidden: inaczej nagłówek tabeli nie przykleja się przy przewijaniu */
@@ -354,6 +356,7 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
 </button>
 <nav class="menu" id="menu" aria-label="Menu" hidden>
+  <a href="#" class="guest" data-menu="mine" hidden>Moje zapisy</a>
   <a href="#konto" class="go" data-menu="account">Zaloguj się</a>
   <a href="#pilne" class="urgent" data-menu="urgent">Pilne deklaracje</a>
   <a href="#jednorazowy" class="guest" data-menu="once">Zapis jednorazowy</a>
@@ -377,8 +380,8 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
 
   <p class="demo" id="demo" hidden>Wersja demonstracyjna: liczby są przykładowe, a zapisy i konta działają tylko w tej karcie przeglądarki.</p>
 
-  <section class="guest-mine" id="guest-mine" aria-label="Moje zapisy na tym telefonie" hidden></section>
   <nav class="modes" aria-label="Rodzaj zapisu">
+    <details class="bar gbar" data-bar="mine" id="guest-mine-bar" hidden><summary class="mode guest">Moje zapisy</summary><div class="bar-body guest-mine" id="guest-mine"></div></details>
     <div class="bar" data-bar="account"><button type="button" class="mode go" data-mode="account" aria-expanded="false">Moje konto</button><div class="bar-body" hidden></div></div>
     <div class="bar" data-bar="urgent"><button type="button" class="mode urgent" data-mode="urgent" aria-expanded="false">Pilne deklaracje</button><div class="bar-body" hidden></div></div>
     <div class="bar" data-bar="once"><button type="button" class="mode guest" data-mode="once" aria-expanded="false">Zapis jednorazowy</button><div class="bar-body" hidden></div></div>
@@ -827,7 +830,7 @@ function openSignup(ci, h) {
         const d = await apiPost(body);
         if (d.mine) state.mine = d.mine;
         state.pending = null; busy = false;
-        if (!state.session && !d.restored) { guestAdd(c.date, h, body.name); renderGuestMine(); showGuestConfirm(c.date, h); loadSchedule(); return; }
+        if (!state.session && !d.restored) { guestAdd(c.date, h, body.name); renderGuestMine(true); showGuestConfirm(c.date, h); loadSchedule(); return; }
         closeDialog();
         toast(d.restored ? `Przywrócono Twój stały termin: ${c.long}, ${range(h)}.` : `Zapisano: ${c.long}, ${range(h)}. Dziękujemy!`);
         loadSchedule();
@@ -947,6 +950,7 @@ function renderAccount() {
     <div class="cards">
       <section class="card"><h2>Moja deklaracja stała</h2><div class="items">${standing}</div></section>
       <section class="card"><h2>Moje zapisy jednorazowe</h2><div class="items">${once}</div></section>
+      ${guestList().length ? `<section class="card guest-mine"><h2>Zapisy z tego telefonu bez konta</h2><p class="muted">Zrobione przed zalogowaniem. Odwołanie: kontakt z koordynatorem.</p>${guestRows(guestList())}</section>` : ""}
       <section class="card" id="card-push"><h2>Powiadomienia na telefonie</h2><div id="push-box"><p class="loading">Sprawdzam…</p></div></section>
       <section class="card"><h2>Moje dane</h2>
         <p><strong>${esc(u.name)}</strong><br><span class="muted">tel. ${esc(fmtPhone(u.phone))}${u.email ? `<br>${esc(u.email)}` : ""}</span></p>
@@ -1233,7 +1237,7 @@ const HASH = { urgent: "pilne", once: "jednorazowy", standing: "staly", account:
 // belki: otwarta jest belka wybranego trybu, a w niej opis i widok (wolne godziny / harmonogram)
 function placeView(mode, changed) {
   let open = null;
-  document.querySelectorAll(".bar").forEach(b => {
+  document.querySelectorAll(".bar:not(.gbar)").forEach(b => {
     const on = b.dataset.bar === mode, body = b.querySelector(".bar-body");
     b.querySelector(".mode").setAttribute("aria-expanded", on ? "true" : "false");
     body.hidden = !on; if (on) open = b;
@@ -1271,7 +1275,7 @@ function renderWho() {
     once: "Zapisz się jednorazowo" /* także bez konta */, standing: in_ ? "Zadeklaruj się na stałe" : "Wykaz deklaracji stałych" };
   Object.entries(NAMES).forEach(([m, n]) => document.querySelectorAll(`.mode[data-mode="${m}"], [data-menu="${m}"]`).forEach(el => el.textContent = n));
   // kolejność belek i menu: gość – konto, zapis jednorazowy, stałe, pilne; zalogowany – konto, pilne, stałe, jednorazowy
-  const ORDER = in_ ? ["account", "urgent", "standing", "once"] : ["account", "once", "standing", "urgent"];
+  const ORDER = in_ ? ["mine", "account", "urgent", "standing", "once"] : ["mine", "account", "once", "standing", "urgent"];
   const modes = document.querySelector(".modes"), menu = $("menu");
   ORDER.forEach(m => {
     const bar = modes && modes.querySelector(`.bar[data-bar="${m}"]`); if (bar) modes.appendChild(bar);
@@ -1304,18 +1308,21 @@ function guestAdd(date, hour, name) {
 }
 function guestRemove(date, hour) {
   try { localStorage.setItem("adoracja.guest", JSON.stringify(guestList().filter(x => !(x.date === date && x.hour === hour)))); } catch {}
-  renderGuestMine();
+  renderGuestMine(); if (state.mode === "account" && state.session) renderAccount();
 }
-function renderGuestMine() {
-  const box = $("guest-mine"); if (!box) return;
-  const l = state.session ? [] : guestList();
-  box.hidden = !l.length;
-  if (!l.length) { box.innerHTML = ""; return; }
-  box.innerHTML = `<h2>Moje zapisy na tym telefonie</h2>
-    <p class="muted">Zapisy bez konta. Widać je tylko na tym telefonie. Odwołanie: kontakt z koordynatorem.</p>` +
-    l.map(x => `<div class="gm-row"><span class="gm-when">${esc(dateLong(x.date))}, ${range(x.hour)}</span>
+// belka „Moje zapisy” dla gości: zawsze na górze; po zalogowaniu te zapisy są w „Moim koncie”
+const guestRows = l => l.map(x => `<div class="gm-row"><span class="gm-when">${esc(dateLong(x.date))}, ${range(x.hour)}</span>
       <span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small ghost" data-ics="${x.date}|${x.hour}">Dodaj do kalendarza</button>
       <button type="button" class="linkbtn" data-guest-hide="${x.date}|${x.hour}">Ukryj</button></span></div>`).join("");
+function renderGuestMine(openIt) {
+  const bar = $("guest-mine-bar"), box = $("guest-mine"); if (!bar || !box) return;
+  const l = guestList();
+  bar.hidden = !!state.session;
+  const link = document.querySelector('[data-menu="mine"]'); if (link) link.hidden = !!state.session;
+  if (openIt) bar.open = true;
+  if (!l.length) { box.innerHTML = '<p class="muted">Nie masz jeszcze zapisów zrobionych bez konta na tym telefonie. Po zapisie jednorazowym termin pojawi się tutaj.</p>'; return; }
+  box.innerHTML = `<p class="muted">Zapisy bez konta, pamiętane na tym telefonie. Odwołanie: kontakt z koordynatorem.</p>` +
+    guestRows(l);
 }
 // godzina w Polsce → czas UTC (z uwzględnieniem czasu letniego)
 function warsawUtc(date, h) {
@@ -1349,7 +1356,7 @@ function showGuestConfirm(date, hour) {
   $("dialog").innerHTML = `<div style="display:grid;gap:16px">
     <h2 id="dlg-title">Zapisano. Dziękujemy!</h2>
     <p class="confirm-when">${esc(dateLong(date))}<br>${range(hour)}</p>
-    <p>Ten termin zapamiętaliśmy na tym telefonie: zobaczysz go na górze strony w „Moich zapisach”. Możesz też dodać go do kalendarza w telefonie (z przypomnieniem godzinę wcześniej) albo zrobić zrzut ekranu.</p>
+    <p>Ten termin zapamiętaliśmy na tym telefonie: zobaczysz go na górze strony w belce „Moje zapisy”. Możesz też dodać go do kalendarza w telefonie (z przypomnieniem godzinę wcześniej) albo zrobić zrzut ekranu.</p>
     <div class="actions"><button type="button" class="btn ghost go" data-ics="${date}|${hour}">Dodaj do kalendarza</button><button type="button" class="btn go" data-close>OK</button></div></div>`;
   const ok = $("dialog").querySelector("[data-close]"); if (ok) ok.focus();
 }
@@ -1361,6 +1368,7 @@ document.addEventListener("click", e => {
   const ics = t.closest("[data-ics]"); if (ics) { const [d, h] = ics.dataset.ics.split("|"); downloadIcs(d, +h); return; }
   const gh = t.closest("[data-guest-hide]"); if (gh) { const [d, h] = gh.dataset.guestHide.split("|"); guestRemove(d, +h); return; }
   const mi = t.closest("[data-menu]");
+  if (mi && mi.dataset.menu === "mine") { e.preventDefault(); setMenu(false); const g = $("guest-mine-bar"); g.open = true; requestAnimationFrame(() => g.scrollIntoView({ block: "start" })); return; }
   if (mi) {
     e.preventDefault(); setMenu(false);
     if (busy) return;

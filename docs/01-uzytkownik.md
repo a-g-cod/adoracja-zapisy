@@ -20,6 +20,7 @@ Nazwy belek zależą od zalogowania: bez logowania są opisowe, po zalogowaniu z
 
 | Bez logowania | Po zalogowaniu |
 |---|---|
+| Moje zapisy (zapisy bez konta z tego telefonu) | (w Moim koncie) |
 | Zaloguj się | Moje konto |
 | Zapisz się jednorazowo | Uzupełnij pilne braki |
 | Wykaz deklaracji stałych | Zadeklaruj się na stałe |
@@ -56,8 +57,9 @@ deklaracje stałe, więc są tam tylko kolory zielony, czarny i czerwony.
 Bez konta można zapisać się najwyżej tydzień do przodu (dziś i 6 kolejnych dni).
 
 Po zapisie bez konta zostaje na ekranie okno z dniem i godziną (zamyka się przyciskiem **OK**).
-Termin jest też zapamiętany **na tym telefonie**: na górze strony pojawia się kafel
-**Moje zapisy na tym telefonie** (do czasu, aż termin minie). Przy każdym zapisie jest przycisk
+Termin jest też zapamiętany **na tym telefonie**: dla osób niezalogowanych pierwsza belka na stronie to
+**Moje zapisy** (termin jest tam do czasu, aż minie). Po zalogowaniu te same zapisy widać w **Moim koncie**
+w sekcji „Zapisy z tego telefonu bez konta”. Przy każdym zapisie jest przycisk
 **Dodaj do kalendarza**: pobiera plik kalendarza z wydarzeniem i przypomnieniem godzinę wcześniej.
 Zapamiętanie działa tylko w tej przeglądarce na tym telefonie; wyczyszczenie danych przeglądarki je usuwa.
 Takiego zapisu nie odwołasz sam. W razie potrzeby skontaktuj się z koordynatorem.
