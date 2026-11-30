@@ -1353,14 +1353,9 @@ function guestAdd(date, hour, name, id) {
   const l = guestList().filter(x => !(x.date === date && x.hour === hour)); l.push(id ? { date, hour, name, id } : { date, hour, name });
   try { localStorage.setItem("adoracja.guest", JSON.stringify(l)); } catch {}
 }
-function guestRemove(date, hour) {
-  try { localStorage.setItem("adoracja.guest", JSON.stringify(guestList().filter(x => !(x.date === date && x.hour === hour)))); } catch {}
-  renderGuestMine(); if (state.mode === "account" && state.session) renderAccount();
-}
 // belka „Moje zapisy” dla gości: zawsze na górze; po zalogowaniu te zapisy są w „Moim koncie”
 const guestRows = l => l.map(x => `<div class="gm-row"><span class="gm-when">${esc(dateLong(x.date))}, ${range(x.hour)}</span>
-      <span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small ghost" data-ics="${x.date}|${x.hour}">Dodaj do kalendarza</button>
-      <button type="button" class="linkbtn" data-guest-hide="${x.date}|${x.hour}">Ukryj</button></span></div>`).join("");
+      <span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small ghost" data-ics="${x.date}|${x.hour}">Dodaj do kalendarza</button></span></div>`).join("");
 function renderGuestMine(openIt) {
   const bar = $("guest-mine-bar"), box = $("guest-mine"); if (!bar || !box) return;
   const l = guestList();
@@ -1414,7 +1409,6 @@ document.addEventListener("click", e => {
   if (t.closest("#menu-btn")) { setMenu($("menu").hidden); return; }
   const ics = t.closest("[data-ics]"); if (ics) { const [d, h] = ics.dataset.ics.split("|"); downloadIcs(d, +h); return; }
   const cl = t.closest("[data-claim]"); if (cl) { claimGuest(cl); return; }
-  const gh = t.closest("[data-guest-hide]"); if (gh) { const [d, h] = gh.dataset.guestHide.split("|"); guestRemove(d, +h); return; }
   const mi = t.closest("[data-menu]");
   if (mi && mi.dataset.menu === "mine") { e.preventDefault(); setMenu(false); const g = $("guest-mine-bar"); g.open = true; requestAnimationFrame(() => g.scrollIntoView({ block: "start" })); return; }
   if (mi) {
