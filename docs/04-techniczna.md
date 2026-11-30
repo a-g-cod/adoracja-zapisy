@@ -73,7 +73,7 @@ Indeksy kolumn w `Code.gs`: `U` (Użytkownicy), `S` (Deklaracje stałe), `O` (Za
 
 Ustalona z koordynatorem 28.11.2026.
 
-**Godziny** (belki Pilne i Adoracja jednorazowa), funkcja `uLevel` w `index.html`:
+**Godziny** (belki Pilne godziny adoracji i Adoracja jednorazowa), funkcja `uLevel` w `index.html`:
 
 | Kolejność | Warunek | Kolor | Klasa CSS |
 |---|---|---|---|

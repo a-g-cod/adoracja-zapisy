@@ -46,7 +46,7 @@
 - Po zapisie bez konta okno z terminem, zapamiętanie na telefonie (belka „Moje zapisy”) i plik do kalendarza.
 - W oknie zapisu opcjonalny PIN: zapis i założenie konta w jednym kroku (decyzja koordynatora: działanie bez konta rodzi więcej problemów, więc konto ma być jak najłatwiejsze).
 - Przycisk „Przenieś do mojego konta” dla zapisów bez konta z tego urządzenia (akcja `claim`); na prośbę koordynatora bez automatycznego przenoszenia.
-- Jednakowe nazwy belek: Pilne, Adoracja jednorazowa, Adoracja stała; Wyloguj się na górze menu.
+- Jednakowe nazwy belek: Pilne godziny adoracji, Adoracja jednorazowa, Adoracja stała; Wyloguj się na górze menu.
 
 Szczegółowa lista zmian: historia commitów w repozytorium.
 

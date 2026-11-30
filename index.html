@@ -360,7 +360,7 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
   <a href="#" class="out" id="menu-logout" hidden>Wyloguj się</a>
   <a href="#" class="guest" data-menu="mine" hidden>Moje zapisy</a>
   <a href="#konto" class="go" data-menu="account">Zaloguj się</a>
-  <a href="#pilne" class="urgent" data-menu="urgent">Pilne</a>
+  <a href="#pilne" class="urgent" data-menu="urgent">Pilne godziny adoracji</a>
   <a href="#jednorazowy" class="guest" data-menu="once">Adoracja jednorazowa</a>
   <a href="#staly" class="go" data-menu="standing">Adoracja stała</a>
 </nav>
@@ -385,7 +385,7 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
   <nav class="modes" aria-label="Rodzaj zapisu">
     <details class="bar gbar" data-bar="mine" id="guest-mine-bar" hidden><summary class="mode guest">Moje zapisy</summary><div class="bar-body guest-mine" id="guest-mine"></div></details>
     <div class="bar" data-bar="account"><button type="button" class="mode go" data-mode="account" aria-expanded="false">Moje konto</button><div class="bar-body" hidden></div></div>
-    <div class="bar" data-bar="urgent"><button type="button" class="mode urgent" data-mode="urgent" aria-expanded="false">Pilne</button><div class="bar-body" hidden></div></div>
+    <div class="bar" data-bar="urgent"><button type="button" class="mode urgent" data-mode="urgent" aria-expanded="false">Pilne godziny adoracji</button><div class="bar-body" hidden></div></div>
     <div class="bar" data-bar="once"><button type="button" class="mode guest" data-mode="once" aria-expanded="false">Adoracja jednorazowa</button><div class="bar-body" hidden></div></div>
     <div class="bar" data-bar="standing"><button type="button" class="mode go" data-mode="standing" aria-expanded="false">Adoracja stała</button><div class="bar-body" hidden></div></div>
   </nav>
@@ -1320,7 +1320,7 @@ function renderWho() {
   renderGuestMine();
   // nazwy belek i menu: jednakowe dla wszystkich (zmienia się tylko belka konta)
   const in_ = !!state.session;
-  const NAMES = { account: in_ ? "Moje konto" : "Zaloguj się", urgent: "Pilne", once: "Adoracja jednorazowa", standing: "Adoracja stała" };
+  const NAMES = { account: in_ ? "Moje konto" : "Zaloguj się", urgent: "Pilne godziny adoracji", once: "Adoracja jednorazowa", standing: "Adoracja stała" };
   Object.entries(NAMES).forEach(([m, n]) => document.querySelectorAll(`.mode[data-mode="${m}"], [data-menu="${m}"]`).forEach(el => el.textContent = n));
   // kolejność belek i menu: gość – konto, zapis jednorazowy, stałe, pilne; zalogowany – konto, pilne, stałe, jednorazowy
   const ORDER = in_ ? ["mine", "account", "urgent", "standing", "once"] : ["mine", "once", "account", "standing", "urgent"];
