@@ -47,6 +47,7 @@
 - W oknie zapisu opcjonalny PIN: zapis i założenie konta w jednym kroku (decyzja koordynatora: działanie bez konta rodzi więcej problemów, więc konto ma być jak najłatwiejsze).
 - Przycisk „Przenieś do mojego konta” dla zapisów bez konta z tego urządzenia (akcja `claim`); na prośbę koordynatora bez automatycznego przenoszenia.
 - Jednakowe nazwy belek: Pilne godziny adoracji, Adoracja jednorazowa, Adoracja stała; Wyloguj się na górze menu.
+- Moje konto: sekcja „Subskrybuj w kalendarzu” (prywatny adres kalendarza, odwołane terminy znikają same).
 
 Szczegółowa lista zmian: historia commitów w repozytorium.
 
@@ -54,4 +55,3 @@ Szczegółowa lista zmian: historia commitów w repozytorium.
 
 - Dodatkowe sprawdzenie ID wiersza przed usunięciem (pełne zabezpieczenie na wypadek ręcznej edycji arkusza w tej samej sekundzie co zapis w aplikacji).
 - Własna domena (np. subdomena domeny parafii), najlepiej przed ogłoszeniem aplikacji.
-- Subskrypcja kalendarza (adres webcal dla osoby z kontem), żeby odwołane terminy same znikały z kalendarza. Odłożone 1.12.2026.

@@ -30,6 +30,7 @@ Każda odpowiedź: `{"ok": true, …}` albo `{"ok": false, "error": "<kod>"}`.
 | `view=pushkey` | `key`: publiczny klucz VAPID |
 | `view=inbox&k=<sha256(endpoint)>` | `messages`: treści powiadomień dla tego telefonu (z ostatnich 6 godzin) |
 | `view=pushcheck` | diagnostyka podpisu VAPID |
+| `view=ics&k=<klucz>` | plik kalendarza (text/calendar) z terminami osoby: stałe jako `RRULE:FREQ=WEEKLY` z `EXDATE` dla odwołanych dni, jednorazowe pojedynczo; bez danych osobowych |
 
 Znaczenie pól dnia:
 - `counts[h]`: wszystkie osoby (stałe bez odwołanych + jednorazowe z kontem i bez),
@@ -52,6 +53,7 @@ Znaczenie pól dnia:
 | `cancelOnce` | token, id | tak | usunięcie własnego zapisu jednorazowego |
 | `skip` / `unskip` | token, id, date | tak | odwołanie / przywrócenie jednego dnia deklaracji |
 | `undeclare` | token, id | tak | rezygnacja; wpis do „Rezygnacje” |
+| `calKey` | token, reset? | tak | prywatny klucz subskrypcji kalendarza: `<ID>.<HMAC(ID:cal:wersja, SECRET)>`; `reset` podnosi wersję (`calv_<ID>` we Właściwościach skryptu), więc stary adres przestaje działać |
 | `pushSave` / `pushGet` / `pushTest` | token, endpoint, reminders?, urgent? | tak | ustawienia i test powiadomień |
 
 Kody błędów: `invalid`, `auth`, `bad_login`, `locked`, `phone_exists`, `duplicate`, `already_standing`,

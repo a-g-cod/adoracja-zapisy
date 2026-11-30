@@ -99,6 +99,16 @@ W **Moim koncie** przy deklaracji widać najbliższe daty:
 
 Zapis jednorazowy na odwołany dzień własnej stałej godziny po prostu przywraca ten dzień.
 
+## Subskrypcja kalendarza
+
+W **Moim koncie** w sekcji **Subskrybuj w kalendarzu** można dodać swoje godziny adoracji do kalendarza
+w telefonie lub na komputerze (Kalendarz Google, iPhone, Outlook). Kalendarz sam pobiera z aplikacji tylko dni i godziny
+Twojej adoracji (stałe jako seria co tydzień i jednorazowe), więc nowe zapisy same się pojawiają,
+a odwołane same znikają. Kalendarz Google odświeża je co kilka godzin (czasem do doby).
+
+Aplikacja nie ma dostępu do Twojego kalendarza i nie widzi innych wydarzeń. Adres subskrypcji jest prywatny;
+przycisk **Wygeneruj nowy adres** unieważnia stary (wtedy trzeba dodać nowy w kalendarzu).
+
 ## Zapis jednorazowy z kontem
 
 Po zalogowaniu belka **Adoracja jednorazowa** jest zielona. Można zapisać się do 8 tygodni do przodu

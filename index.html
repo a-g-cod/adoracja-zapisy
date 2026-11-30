@@ -614,6 +614,7 @@ const demo = (() => {
         db.standing.push({ id: id(), day: q.day, hour: q.hour, user: u.id });
         return { ok: true, mine: mine(u) };
       }
+      case "calKey": { auth(q.token); return { ok: true, key: "demo" + (q.reset ? Date.now() : "") }; }
       case "cancelOnce": {
         const u = auth(q.token), i = db.once.findIndex(o => o.id === q.id && o.user === u.id);
         if (i < 0) fail("not_found"); db.once.splice(i, 1);
@@ -1000,6 +1001,9 @@ function renderAccount() {
       <section class="card"><h2>Moja deklaracja stała</h2><div class="items">${standing}</div></section>
       <section class="card"><h2>Moje zapisy jednorazowe</h2><div class="items">${once}</div></section>
       ${guestList().length ? `<section class="card guest-mine"><h2>Zapisy z tego urządzenia bez konta</h2><p class="muted">Zrobione na tym urządzeniu bez logowania. Po przeniesieniu do konta możesz je sam odwołać i widzisz je na każdym urządzeniu.</p>${guestRows(guestList())}<button type="button" class="btn go" data-claim>Przenieś do mojego konta</button></section>` : ""}
+      <section class="card" id="card-cal"><h2>Subskrybuj w kalendarzu</h2>
+        <p class="muted">Twoje godziny adoracji same pojawią się w kalendarzu i same znikną po odwołaniu (z opóźnieniem do kilku godzin). Aplikacja nie ma dostępu do Twojego kalendarza: to kalendarz pobiera z niej tylko dni i godziny Twojej adoracji.</p>
+        <div id="cal-box"><button type="button" class="btn go" data-cal>Subskrybuj w kalendarzu</button></div></section>
       <section class="card" id="card-push"><h2>Powiadomienia na telefonie</h2><div id="push-box"><p class="loading">Sprawdzam…</p></div></section>
       <section class="card"><h2>Moje dane</h2>
         <p><strong>${esc(u.name)}</strong><br><span class="muted">tel. ${esc(fmtPhone(u.phone))}${u.email ? `<br>${esc(u.email)}` : ""}</span></p>
@@ -1381,6 +1385,26 @@ function warsawUtc(date, h) {
   }
   return new Date(t);
 }
+// subskrypcja kalendarza: prywatny adres (tylko dni i godziny adoracji tej osoby); nowy adres unieważnia stary
+async function showCal(btn, reset) {
+  if (reset && btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = "Na pewno? Stary adres przestanie działać"; return; }
+  const box = $("cal-box"); btn.disabled = true;
+  try {
+    const d = await apiPost({ action: "calKey", token: state.session.token, reset: !!reset });
+    const url = (CONFIG.sheetUrl || "https://script.google.com/macros/s/…/exec") + "?view=ics&k=" + encodeURIComponent(d.key);
+    const webcal = url.replace(/^https:/, "webcal:");
+    box.innerHTML = `<div style="display:grid;gap:10px">
+      ${CONFIG.sheetUrl ? "" : '<p class="muted">W wersji demonstracyjnej adres nie działa.</p>'}
+      <a class="btn go" style="text-decoration:none" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}" target="_blank" rel="noopener">Dodaj do Kalendarza Google (Android)</a>
+      <a class="btn go" style="text-decoration:none" href="${esc(webcal)}">Dodaj do kalendarza w iPhonie lub Outlooku</a>
+      <label for="cal-url" class="muted">Albo skopiuj adres i dodaj go w kalendarzu jako „kalendarz z adresu URL”:
+        <input id="cal-url" readonly value="${esc(url)}"></label>
+      <span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small ghost" data-cal-copy>Kopiuj adres</button>
+      <button type="button" class="btn small ghost" data-cal="reset">Wygeneruj nowy adres</button></span>
+      <p class="muted">Adres jest tylko dla Ciebie. Jeśli ktoś go poznał, wygeneruj nowy (stary przestanie działać, trzeba będzie dodać nowy w kalendarzu).</p></div>`;
+    if (reset) toast("Nowy adres gotowy. Stary już nie działa.");
+  } catch (e) { btn.disabled = false; toast(message(e)); }
+}
 // plik kalendarza (.ics): pojedynczy termin albo seria co tydzień (deklaracja stała), czas polski z przejściem na czas letni
 const ICS_TZ = ["BEGIN:VTIMEZONE", "TZID:Europe/Warsaw",
   "BEGIN:DAYLIGHT", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "TZNAME:CEST", "DTSTART:19700329T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "END:DAYLIGHT",
@@ -1420,6 +1444,8 @@ document.addEventListener("click", e => {
   // menu w rogu: otwiera belkę i przewija do niej
   if (t.closest("#menu-btn")) { setMenu($("menu").hidden); return; }
   const ics = t.closest("[data-ics]"); if (ics) { const [d, h] = ics.dataset.ics.split("|"); downloadIcs(d, +h); return; }
+  const cal = t.closest("[data-cal]"); if (cal) { showCal(cal, cal.dataset.cal === "reset"); return; }
+  const cc = t.closest("[data-cal-copy]"); if (cc) { const i = $("cal-url"); i.select(); try { navigator.clipboard.writeText(i.value).then(() => toast("Adres skopiowany."), () => document.execCommand("copy")); } catch { document.execCommand("copy"); } return; }
   const cl = t.closest("[data-claim]"); if (cl) { claimGuest(cl); return; }
   if (t.closest("#menu-logout")) { e.preventDefault(); setMenu(false); if (!busy) logout(); return; }
   const mi = t.closest("[data-menu]");

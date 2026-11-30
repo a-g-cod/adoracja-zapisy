@@ -194,6 +194,7 @@ function handle_(fn) {
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (p.view === 'ics') return calendar_(p.k);
   return handle_(() => {
     if (p.view === 'week') {
       const start = isDate_(p.start) && p.start >= today_() ? p.start : today_();
@@ -349,6 +350,12 @@ function route_(q) {
       sheet_('standing').deleteRow(x.row);
       setStatus_(u.id);
       return { mine: mine_(u.id) };
+    }
+    case 'calKey': {
+      // prywatny adres kalendarza do subskrypcji; reset = nowy adres, stary przestaje działać
+      const u = auth_(q.token), props = PropertiesService.getScriptProperties();
+      if (q.reset) props.setProperty('calv_' + u.id, String(Number(props.getProperty('calv_' + u.id) || 0) + 1));
+      return { key: calKey_(u.id) };
     }
     case 'pushSave': {
       const u = auth_(q.token), ep = String(q.endpoint || '');
@@ -603,4 +610,37 @@ function tick_(at) {
     }
   } else if (!props.getProperty('urgentCovered')) props.setProperty('urgentCovered', JSON.stringify(covered));
   return sent;
+}
+
+// ---------- subskrypcja kalendarza (tylko odczyt; kalendarz sam pobiera ten adres) ----------
+const calKey_ = uid => uid + '.' + sign_(uid + ':cal:' + (PropertiesService.getScriptProperties().getProperty('calv_' + uid) || '0')).replace(/=+$/, '');
+function calendar_(key) {
+  const uid = String(key || '').split('.')[0];
+  const ok = uid && String(key) === calKey_(uid) && rows_('users').some(x => x.r[U.id] === uid);
+  const loc = (d, h) => d.replace(/-/g, '') + 'T' + ('0' + h).slice(-2) + '0000';
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Adoracja Bochnia//PL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'X-WR-CALNAME:Adoracja', 'X-WR-TIMEZONE:Europe/Warsaw', 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H',
+    'BEGIN:VTIMEZONE', 'TZID:Europe/Warsaw',
+    'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT',
+    'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD',
+    'END:VTIMEZONE'];
+  const ev = (uidEv, date, hour, extra, desc) => {
+    const end = hour === 23 ? addDays_(date, 1) : date;
+    L.push('BEGIN:VEVENT', 'UID:' + uidEv + '@adoracja-bochnia', 'DTSTAMP:' + stamp,
+      'DTSTART;TZID=Europe/Warsaw:' + loc(date, hour), 'DTEND;TZID=Europe/Warsaw:' + loc(end, (hour + 1) % 24),
+      'SUMMARY:Adoracja Najświętszego Sakramentu', 'LOCATION:Kaplica Matki Bożej Różańcowej\\, Parafia św. Mikołaja\\, Bochnia',
+      'DESCRIPTION:' + desc, ...extra,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Za godzinę adoracja', 'TRIGGER:-PT1H', 'END:VALARM', 'END:VEVENT');
+  };
+  if (ok) {
+    const m = mine_(uid), today = today_();
+    m.standing.forEach(x => {
+      let d = today; while (dowOf_(d) !== x.day) d = addDays_(d, 1);
+      ev('stala-' + x.id, d, x.hour, ['RRULE:FREQ=WEEKLY'].concat(x.skips.map(k => 'EXDATE;TZID=Europe/Warsaw:' + loc(k, x.hour))), 'Moja stała godzina adoracji (co tydzień).');
+    });
+    m.once.forEach(x => ev('jedn-' + x.id, x.date, x.hour, [], 'Mój zapis jednorazowy na adorację.'));
+  }
+  L.push('END:VCALENDAR');
+  return ContentService.createTextOutput(L.join('\r\n') + '\r\n').setMimeType(ContentService.MimeType.ICAL);
 }
