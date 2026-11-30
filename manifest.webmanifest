@@ -16,8 +16,8 @@
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Pilne deklaracje", "url": "./#pilne", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Zapis jednorazowy", "url": "./#jednorazowy", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Pilne", "url": "./#pilne", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Adoracja jednorazowa", "url": "./#jednorazowy", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Moje konto", "url": "./#konto", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

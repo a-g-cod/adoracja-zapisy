@@ -73,7 +73,7 @@ Indeksy kolumn w `Code.gs`: `U` (Użytkownicy), `S` (Deklaracje stałe), `O` (Za
 
 Ustalona z koordynatorem 28.11.2026.
 
-**Godziny** (Pilne deklaracje i Zapis jednorazowy), funkcja `uLevel` w `index.html`:
+**Godziny** (belki Pilne i Adoracja jednorazowa), funkcja `uLevel` w `index.html`:
 
 | Kolejność | Warunek | Kolor | Klasa CSS |
 |---|---|---|---|
@@ -83,7 +83,7 @@ Ustalona z koordynatorem 28.11.2026.
 | 4 | nikogo i `skipped > 0` | pomarańczowy | `skip` |
 | 5 | nikogo | czerwony | `empty` |
 
-**Deklaracja stała** (`sLevel`): zielony (jest deklaracja), czarny (rezygnacja w ciągu 28 dni), czerwony.
+**Adoracja stała** (`sLevel`): zielony (jest deklaracja), czarny (rezygnacja w ciągu 28 dni), czerwony.
 
 **Belki**: Pilne czerwona; Zapis jednorazowy żółta dla gościa, zielona po zalogowaniu; Deklaracja stała i Konto zielone.
 

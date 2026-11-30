@@ -63,7 +63,7 @@ samym numerem. Potem przepisz jej nowe **ID** do kolumny „Użytkownik ID” w 
 
 **Zmiana imienia lub e-maila.** Edytuj komórkę w „Użytkownikach”.
 
-**Wydruk na tablicę.** W belce **Zapis jednorazowy** albo **Deklaracja stała** rozwiń
+**Wydruk na tablicę.** W belce **Adoracja jednorazowa** albo **Adoracja stała** rozwiń
 **Harmonogram** i naciśnij **Drukuj harmonogram (A4)**. Wydruk jest w odcieniach szarości.
 
 ## Czego nie zmieniać

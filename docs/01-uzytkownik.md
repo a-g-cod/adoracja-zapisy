@@ -10,23 +10,22 @@ Ponowne dotknięcie otwartej belki ją zwija.
 | Belka | Kolor | Do czego |
 |---|---|---|
 | **Zaloguj się** / **Moje konto** | zielona | logowanie, zakładanie konta, moje terminy, powiadomienia |
-| **Pilne deklaracje** | czerwona | godziny w najbliższych 7 dniach, w których brakuje osoby z deklaracją |
-| **Zapis jednorazowy** | żółta (bez logowania) / zielona (po zalogowaniu) | zapis na konkretny dzień i godzinę |
-| **Deklaracja stała** | zielona | stała godzina co tydzień |
+| **Pilne** | czerwona | godziny w najbliższych 7 dniach, w których brakuje osoby z deklaracją |
+| **Adoracja jednorazowa** | żółta (bez logowania) / zielona (po zalogowaniu) | zapis na konkretny dzień i godzinę |
+| **Adoracja stała** | zielona | stała godzina co tydzień |
 
 Przycisk **menu (☰)** w lewym górnym rogu jest zawsze widoczny, także podczas przewijania. Otwiera listę belek; wybranie pozycji otwiera tę belkę i przewija do niej. Po zalogowaniu na samej górze menu jest **Wyloguj się**.
 
-Nazwy belek zależą od zalogowania: bez logowania są opisowe, po zalogowaniu zachęcają do działania.
+Nazwy belek są takie same dla wszystkich; zmienia się tylko belka konta (**Zaloguj się** / **Moje konto**).
+Kolejność belek (i pozycji w menu) zależy od zalogowania:
 
 | Bez logowania | Po zalogowaniu |
 |---|---|
-| Moje zapisy (zapisy bez konta z tego urządzenia) | (w Moim koncie) |
-| Zapisz się jednorazowo | Moje konto |
-| Zaloguj się | Uzupełnij pilne braki |
-| Wykaz deklaracji stałych | Zadeklaruj się na stałe |
-| Wykaz deklaracji pilnych | Zapisz się jednorazowo |
-
-Kolejność belek (i pozycji w menu) też zależy od zalogowania, tak jak w tabeli powyżej.
+| Moje zapisy (zapisy bez konta z tego urządzenia) | Moje konto |
+| Adoracja jednorazowa | Pilne |
+| Zaloguj się | Adoracja stała |
+| Adoracja stała | Adoracja jednorazowa |
+| Pilne | |
 
 W belkach z harmonogramem są dwa kafle:
 
@@ -45,12 +44,12 @@ Kafle pamiętają, czy były rozwinięte.
 | ⬛ czarny | nikogo; ktoś niedawno (do 4 tygodni temu) zrezygnował ze stałej godziny |
 | 🟥 czerwony | nikogo nie ma |
 
-Liczba w polu to zawsze wszystkie osoby w tej godzinie. W belce **Deklaracja stała** liczą się tylko
+Liczba w polu to zawsze wszystkie osoby w tej godzinie. W belce **Adoracja stała** liczą się tylko
 deklaracje stałe, więc są tam tylko kolory zielony, czarny i czerwony.
 
 ## Zapis jednorazowy bez konta
 
-1. Otwórz belkę **Zapis jednorazowy**.
+1. Otwórz belkę **Adoracja jednorazowa**.
 2. Wybierz dzień i godzinę z listy albo dotknij pola w harmonogramie.
 3. Wpisz imię i nazwisko (telefon jest nieobowiązkowy, widzi go tylko koordynator) i naciśnij **Zapisz się**.
 
@@ -89,7 +88,7 @@ założeniu konta wrócisz od razu do tego samego terminu.
 ## Deklaracja stała
 
 1. Zaloguj się.
-2. Otwórz belkę **Deklaracja stała** i wybierz dzień tygodnia i godzinę.
+2. Otwórz belkę **Adoracja stała** i wybierz dzień tygodnia i godzinę.
 3. Naciśnij **Zadeklaruj**. Od teraz ta godzina jest Twoja co tydzień.
 
 W **Moim koncie** przy deklaracji widać najbliższe daty:
@@ -102,11 +101,11 @@ Zapis jednorazowy na odwołany dzień własnej stałej godziny po prostu przywra
 
 ## Zapis jednorazowy z kontem
 
-Po zalogowaniu belka **Zapis jednorazowy** jest zielona. Można zapisać się do 8 tygodni do przodu
+Po zalogowaniu belka **Adoracja jednorazowa** jest zielona. Można zapisać się do 8 tygodni do przodu
 (strzałki **Wstecz** i **Dalej** zmieniają tydzień). Zapis odwołasz w **Moim koncie**
 czerwonym przyciskiem **Odwołaj**.
 
-## Pilne deklaracje
+## Pilne
 
 Lista godzin w najbliższych 7 dniach, w których nie ma nikogo z deklaracją: czerwonych,
 żółtych, pomarańczowych i czarnych. Przy każdej godzinie jest wyjaśnienie i przyciski:
@@ -123,7 +122,7 @@ Stronę można zainstalować jak aplikację. Ikona pojawi się na ekranie telefo
 - **Android (Chrome)**: na stronie pojawi się pasek „Aplikacja na telefon” z przyciskiem **Zainstaluj aplikację**. Można też wybrać w menu ⋮ „Dodaj do ekranu głównego”.
 - **iPhone (Safari)**: przycisk **Udostępnij** → **Do ekranu początkowego**.
 
-Przytrzymanie ikony aplikacji na Androidzie pokazuje skróty: Pilne deklaracje, Zapis jednorazowy, Moje konto.
+Przytrzymanie ikony aplikacji na Androidzie pokazuje skróty: Pilne, Adoracja jednorazowa, Moje konto.
 
 ## Powiadomienia
 
