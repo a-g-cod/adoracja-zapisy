@@ -42,6 +42,10 @@
 - Przypomnienie „za godzinę” działa także dla zapisów zrobionych w ostatniej chwili.
 - Pełna dokumentacja w katalogu `docs/`.
 
+**30.11.2026: zapis bez konta**
+- Po zapisie bez konta okno z terminem, zapamiętanie na telefonie (belka „Moje zapisy”) i plik do kalendarza.
+- W oknie zapisu opcjonalny PIN: zapis i założenie konta w jednym kroku (decyzja koordynatora: działanie bez konta rodzi więcej problemów, więc konto ma być jak najłatwiejsze).
+
 Szczegółowa lista zmian: historia commitów w repozytorium.
 
 ## Pomysły na później

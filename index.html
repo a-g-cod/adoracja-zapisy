@@ -810,8 +810,9 @@ function openSignup(ci, h) {
       openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
         <h2 id="dlg-title">Zapis jednorazowy</h2><p class="when">${esc(when)}</p>
         <label for="f-name">Imię i nazwisko<input id="f-name" autocomplete="name" required maxlength="80"></label>
-        <label for="f-phone">Telefon <small>(nieobowiązkowo, tylko dla koordynatora)</small><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></label>
-        <p class="muted">Bez konta nie odwołasz tego zapisu sam. <button type="button" class="linkbtn" data-goto="login">Zaloguj się</button> lub <button type="button" class="linkbtn" data-goto="register">załóż konto</button>.</p>
+        <label for="f-phone">Telefon <small>(nieobowiązkowo, widzi go tylko koordynator)</small><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></label>
+        <label for="f-pin">Wymyśl PIN (4 cyfry) <small>nieobowiązkowo: z telefonem i PIN-em od razu zakładasz konto, więc sam odwołasz zapis, dostaniesz przypomnienia i zobaczysz swoje terminy na każdym urządzeniu</small><input id="f-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]*"></label>
+        <p class="muted">Masz już konto? <button type="button" class="linkbtn" data-goto="login">Zaloguj się</button>.</p>
         ${statusLine}
         <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn guest">Zapisz się</button></div></div></form>`);
     }
@@ -822,17 +823,28 @@ function openSignup(ci, h) {
       if (state.session) body.token = state.session.token;
       else {
         body.name = $("f-name").value.trim(); body.phone = $("f-phone").value.trim();
+        const pin = $("f-pin").value.trim();
         const err = form.querySelector(".err");
         if (body.name.length < 3) { err.textContent = "Wpisz imię i nazwisko, aby koordynator wiedział, kto przyjdzie."; err.hidden = false; return; }
         if (body.phone && !normPhone(body.phone)) { err.textContent = "Numer telefonu powinien mieć 9 cyfr."; err.hidden = false; return; }
+        if (pin && !/^\d{4}$/.test(pin)) { err.textContent = "PIN musi mieć dokładnie 4 cyfry (albo zostaw to pole puste)."; err.hidden = false; return; }
+        if (pin && !body.phone) { err.textContent = "Aby założyć konto, wpisz też numer telefonu (albo usuń PIN)."; err.hidden = false; return; }
+        if (pin) body.newPin = pin;
       }
       runBusy(form, "Zapisywanie…", async () => {
+        let created = false;
+        if (body.newPin) { // zapis i konto w jednym kroku: najpierw konto, potem zapis przy koncie
+          const r = await apiPost({ action: "register", name: body.name, phone: body.phone, email: "", pin: body.newPin });
+          setSession(r.token, r.user, r.mine);
+          delete body.name; delete body.phone; delete body.newPin; body.token = r.token;
+          renderWho(); created = true;
+        }
         const d = await apiPost(body);
         if (d.mine) state.mine = d.mine;
         state.pending = null; busy = false;
         if (!state.session && !d.restored) { guestAdd(c.date, h, body.name); renderGuestMine(true); showGuestConfirm(c.date, h); loadSchedule(); return; }
         closeDialog();
-        toast(d.restored ? `Przywrócono Twój stały termin: ${c.long}, ${range(h)}.` : `Zapisano: ${c.long}, ${range(h)}. Dziękujemy!`);
+        toast(d.restored ? `Przywrócono Twój stały termin: ${c.long}, ${range(h)}.` : `Zapisano: ${c.long}, ${range(h)}. Dziękujemy!` + (created ? " Konto założone, zapamiętaj swój PIN." : ""));
         loadSchedule();
       });
     });

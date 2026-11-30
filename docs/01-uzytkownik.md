@@ -56,6 +56,14 @@ deklaracje stałe, więc są tam tylko kolory zielony, czarny i czerwony.
 
 Bez konta można zapisać się najwyżej tydzień do przodu (dziś i 6 kolejnych dni).
 
+### Zapis i konto w jednym kroku
+
+W tym samym oknie można od razu założyć konto: wystarczy podać numer telefonu i **wymyślić 4-cyfrowy PIN**.
+Wtedy zapis trafia na nowe konto, a Ty jesteś zalogowany. Taki zapis widać w **Moim koncie**,
+można go samodzielnie odwołać, a po zalogowaniu na innym urządzeniu (telefon + PIN) widać te same terminy.
+Bez PIN-u zapis jest zwykłym zapisem bez konta (opis poniżej).
+Jeśli numer ma już konto, strona poprosi o zalogowanie (link **Masz już konto? Zaloguj się**).
+
 Po zapisie bez konta zostaje na ekranie okno z dniem i godziną (zamyka się przyciskiem **OK**).
 Termin jest też zapamiętany **na tym telefonie**: dla osób niezalogowanych pierwsza belka na stronie to
 **Moje zapisy** (termin jest tam do czasu, aż minie). Po zalogowaniu te same zapisy widać w **Moim koncie**
