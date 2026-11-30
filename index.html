@@ -988,12 +988,14 @@ function renderAccount() {
           ${skipped ? `<button type="button" class="btn small go" data-act="unskip" data-id="${esc(s.id)}" data-date="${d}">Przywróć</button>`
                     : `<button type="button" class="btn small skip" data-act="skip" data-id="${esc(s.id)}" data-date="${d}">Odwołaj ten dzień</button>`}</div>`;
       }).join("")}
+      <div class="row"><span class="muted">Seria co tydzień w kalendarzu, z przypomnieniem godzinę wcześniej.</span><button type="button" class="btn small ghost" data-ics-series="${esc(s.id)}">Dodaj do kalendarza</button></div>
       <div class="row"><span class="muted">Nie możesz już przychodzić w tej godzinie?</span><button type="button" class="btn small gone" data-act="undeclare" data-id="${esc(s.id)}" data-label="${DAYS[s.day]}, ${range(s.hour)}">Zrezygnuj z deklaracji</button></div>
     </div>`).join("")
     : `<p class="muted">Nie masz jeszcze stałej godziny. <button type="button" class="linkbtn" data-mode="standing">Wybierz godzinę</button></p>`;
   const once = m.once.length ? m.once.map(o => `
     <div class="item"><div class="row"><span><strong>${dateLong(o.date)}</strong>, ${range(o.hour)}</span>
-      <button type="button" class="btn small red" data-act="cancelOnce" data-id="${esc(o.id)}">Odwołaj</button></div></div>`).join("")
+      <span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small ghost" data-ics="${o.date}|${o.hour}">Dodaj do kalendarza</button>
+      <button type="button" class="btn small red" data-act="cancelOnce" data-id="${esc(o.id)}">Odwołaj</button></span></div></div>`).join("")
     : `<p class="muted">Brak zaplanowanych zapisów jednorazowych. <button type="button" class="linkbtn" data-mode="once">Zapisz się na konkretny dzień</button></p>`;
   v.innerHTML = `
     <div class="cards">
@@ -1381,18 +1383,28 @@ function warsawUtc(date, h) {
   }
   return new Date(t);
 }
-function downloadIcs(date, hour) {
-  const f = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const start = warsawUtc(date, hour), end = new Date(start.getTime() + 3600000);
-  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Adoracja Bochnia//PL", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
-    `UID:adoracja-${date}-${hour}@a-g-cod.github.io`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(start)}`, `DTEND:${f(end)}`,
-    "SUMMARY:Adoracja Najświętszego Sakramentu", "LOCATION:Kaplica Matki Bożej Różańcowej\\, Parafia św. Mikołaja\\, Bochnia",
-    `DESCRIPTION:Moja godzina adoracji: ${dateLong(date)}\\, ${range(hour)}.`,
-    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Za godzinę adoracja", "TRIGGER:-PT1H", "END:VALARM",
-    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+// plik kalendarza (.ics): pojedynczy termin albo seria co tydzień (deklaracja stała), czas polski z przejściem na czas letni
+const ICS_TZ = ["BEGIN:VTIMEZONE", "TZID:Europe/Warsaw",
+  "BEGIN:DAYLIGHT", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "TZNAME:CEST", "DTSTART:19700329T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "END:DAYLIGHT",
+  "BEGIN:STANDARD", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "TZNAME:CET", "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",
+  "END:VTIMEZONE"];
+function downloadIcs(date, hour, series) {
+  const loc = (d, h) => d.replace(/-/g, "") + "T" + String(h).padStart(2, "0") + "0000";
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const endDate = hour === 23 ? addDays(date, 1) : date, endHour = (hour + 1) % 24;
+  const ev = ["BEGIN:VEVENT",
+    `UID:adoracja-${series ? "stala-" + series.id : date + "-" + hour}@a-g-cod.github.io`, `DTSTAMP:${stamp}`,
+    `DTSTART;TZID=Europe/Warsaw:${loc(date, hour)}`, `DTEND;TZID=Europe/Warsaw:${loc(endDate, endHour)}`,
+    "SUMMARY:Adoracja Najświętszego Sakramentu", "LOCATION:Kaplica Matki Bożej Różańcowej\\, Parafia św. Mikołaja\\, Bochnia"];
+  if (series) {
+    ev.push("RRULE:FREQ=WEEKLY", `DESCRIPTION:Moja stała godzina adoracji: ${DAYS[series.day].toLowerCase()}\\, ${range(hour)}\\, co tydzień.`);
+    (series.skips || []).forEach(d => ev.push(`EXDATE;TZID=Europe/Warsaw:${loc(d, hour)}`));
+  } else ev.push(`DESCRIPTION:Moja godzina adoracji: ${dateLong(date).replace(/[,;]/g, "\\$&")}\\, ${range(hour)}.`);
+  ev.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Za godzinę adoracja", "TRIGGER:-PT1H", "END:VALARM", "END:VEVENT");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Adoracja Bochnia//PL", "CALSCALE:GREGORIAN", ...ICS_TZ, ...ev, "END:VCALENDAR"].join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
-  a.download = `adoracja-${date}-${pad(hour).slice(0, 2)}.ics`;
+  a.download = series ? `adoracja-stala-${["pn","wt","sr","cz","pt","so","nd"][series.day]}-${String(hour).padStart(2, "0")}.ics` : `adoracja-${date}-${String(hour).padStart(2, "0")}.ics`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 // okno potwierdzenia po zapisie bez konta: zostaje, dopóki osoba go nie zamknie
@@ -1409,6 +1421,8 @@ document.addEventListener("click", e => {
   const t = e.target;
   // menu w rogu: otwiera belkę i przewija do niej
   if (t.closest("#menu-btn")) { setMenu($("menu").hidden); return; }
+  const ser = t.closest("[data-ics-series]"); if (ser) { const x = state.mine && state.mine.standing.find(s => s.id === ser.dataset.icsSeries);
+    if (x) downloadIcs(nextDates(x.day, x.hour, 1)[0], x.hour, x); return; }
   const ics = t.closest("[data-ics]"); if (ics) { const [d, h] = ics.dataset.ics.split("|"); downloadIcs(d, +h); return; }
   const cl = t.closest("[data-claim]"); if (cl) { claimGuest(cl); return; }
   if (t.closest("#menu-logout")) { e.preventDefault(); setMenu(false); if (!busy) logout(); return; }
