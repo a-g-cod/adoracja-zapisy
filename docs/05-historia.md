@@ -54,3 +54,4 @@ Szczegółowa lista zmian: historia commitów w repozytorium.
 
 - Dodatkowe sprawdzenie ID wiersza przed usunięciem (pełne zabezpieczenie na wypadek ręcznej edycji arkusza w tej samej sekundzie co zapis w aplikacji).
 - Własna domena (np. subdomena domeny parafii), najlepiej przed ogłoszeniem aplikacji.
+- Subskrypcja kalendarza (adres webcal dla osoby z kontem), żeby odwołane terminy same znikały z kalendarza. Odłożone 1.12.2026.
