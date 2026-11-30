@@ -21,7 +21,7 @@ Kolejność belek (i pozycji w menu) zależy od zalogowania:
 
 | Bez logowania | Po zalogowaniu |
 |---|---|
-| Moje zapisy (zapisy bez konta z tego urządzenia) | Moje konto |
+| Moje zapisy (tylko gdy są zapisy bez konta z tego urządzenia) | Moje konto |
 | Adoracja jednorazowa | Pilne godziny adoracji |
 | Zaloguj się | Adoracja stała |
 | Adoracja stała | Adoracja jednorazowa |
@@ -32,7 +32,7 @@ W belkach z harmonogramem są dwa kafle:
 - **Wolne godziny**: pasek z dniami tygodnia. Po wybraniu dnia widać tylko te godziny, w których brakuje ludzi, każda z przyciskiem „Zapisz się”.
 - **Harmonogram**: tabela całego tygodnia (24 godziny × 7 dni) z liczbą osób w każdej godzinie. Dotknięcie pola otwiera zapis na tę godzinę. Wiersz z dniami i datami zostaje u góry ekranu podczas przewijania.
 
-Kafle pamiętają, czy były rozwinięte.
+Na początku „Wolne godziny” są rozwinięte, a „Harmonogram” zwinięty. Kafle pamiętają, czy były rozwinięte.
 
 ## Co oznaczają kolory w harmonogramie
 

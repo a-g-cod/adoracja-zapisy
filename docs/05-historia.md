@@ -48,6 +48,7 @@
 - Przycisk „Przenieś do mojego konta” dla zapisów bez konta z tego urządzenia (akcja `claim`); na prośbę koordynatora bez automatycznego przenoszenia.
 - Jednakowe nazwy belek: Pilne godziny adoracji, Adoracja jednorazowa, Adoracja stała; Wyloguj się na górze menu.
 - Moje konto: sekcja „Subskrybuj w kalendarzu” (prywatny adres kalendarza, odwołane terminy znikają same).
+- Wygoda: „Wolne godziny” od razu rozwinięte, mniejszy baner na telefonie, większy i ciemniejszy drobny tekst, „Moje zapisy” dopiero po pierwszym zapisie, krótszy opis PIN-u.
 
 Szczegółowa lista zmian: historia commitów w repozytorium.
 

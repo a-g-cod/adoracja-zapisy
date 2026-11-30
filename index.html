@@ -23,7 +23,7 @@
   --bg: #f6f7fb;
   --surface: #ffffff;
   --ink: #18203a;
-  --muted: #5a6382;
+  --muted: #464e6b;
   --line: #dde1ee;
   --accent: #23397a;        /* deep sanctuary blue */
   --accent-ink: #ffffff;
@@ -153,7 +153,7 @@ tbody th { color: var(--muted); font-weight: 500; text-align: right; padding-rig
 .dialog { background: var(--surface); color: var(--ink); border-radius: 16px; padding: 24px; width: min(440px, 100%); display: grid; gap: 16px; }
 .dialog .when { font-size: 1.2rem; font-weight: 600; color: var(--accent); }
 label { display: grid; gap: 6px; font-weight: 500; }
-label small { color: var(--muted); font-weight: 400; }
+label small { color: var(--muted); font-weight: 400; font-size: .95rem; }
 input { font: inherit; padding: 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); }
 .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 .err { color: var(--empty); font-size: .95rem; }
@@ -164,7 +164,7 @@ input { font: inherit; padding: 12px; border-radius: 10px; border: 2px solid var
 @media (prefers-reduced-motion: reduce) { .btn .spin { animation-duration: 2.4s; } }
 .status { color: var(--muted); font-size: .95rem; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ok); color: var(--bg); padding: 12px 20px; border-radius: 12px; font-weight: 600; z-index: 30; max-width: calc(100% - 32px); }
-footer { color: var(--muted); font-size: .9rem; }
+footer { color: var(--muted); font-size: 1rem; }
 .hero { position: relative; overflow: hidden; border-radius: 18px; background: #141a33; color: #fff;
   display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 24px; padding: 28px; isolation: isolate; }
 .hero::before { content: ""; position: absolute; inset: -20px; background: var(--photo) center/cover; filter: blur(14px) brightness(.45) saturate(1.2); z-index: -1; }
@@ -175,8 +175,11 @@ footer { color: var(--muted); font-size: .9rem; }
 .hero .text { display: grid; gap: 10px; min-width: 0; }
 .hero img { width: 200px; height: 200px; border-radius: 14px; border: 3px solid #d9ad45; box-shadow: 0 10px 30px rgb(0 0 0 / .45); }
 @media (max-width: 600px) {
-  .hero { grid-template-columns: 1fr; padding: 22px 18px; }
-  .hero img { order: -1; width: 160px; height: 160px; justify-self: center; }
+  .hero { grid-template-columns: 1fr auto; gap: 14px; padding: 16px 16px 16px 66px; } /* z lewej miejsce na przycisk menu */
+  .hero h1 { font-size: 1.25rem; }
+  .hero .lead, .hero .eyebrow { display: none; }
+  .hero .parish { font-size: .85rem; }
+  .hero img { width: 76px; height: 76px; border-width: 2px; border-radius: 10px; }
 }
 
 @media (max-width: 600px) {
@@ -246,7 +249,7 @@ footer { color: var(--muted); font-size: .9rem; }
 .urow.skip { border-left-color: var(--skip); background: var(--skip-bg); }
 .urow.gone { border-left-color: var(--gone-line); }
 .urow.skip .why, .urow.gone .why { color: var(--ink); }
-.ulegend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .9rem; color: var(--muted); margin: 0 0 10px; }
+.ulegend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 1rem; color: var(--muted); margin: 0 0 10px; }
 .ulegend span::before { content: ""; display: inline-block; width: 18px; height: 18px; border-radius: 5px; margin-right: 8px; vertical-align: -4px; background: var(--sw-empty); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); }
 .ulegend span { color: var(--ink); }
 .ulegend span.g::before { background: var(--sw-one); }
@@ -331,7 +334,7 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
 .item .title { font-weight: 600; }
 .item .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .item .row + .row { border-top: 1px dashed var(--line); padding-top: 8px; }
-.item .muted, .muted { color: var(--muted); font-size: .95rem; }
+.item .muted, .muted { color: var(--muted); font-size: 1rem; }
 .tag { display: inline-block; font-size: .8rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--empty-bg); color: var(--empty); margin-left: 6px; }
 .btn.small { font-size: .95rem; padding: 8px 12px; min-height: 0; }
 .btn.danger { border-color: var(--empty); color: var(--empty); background: transparent; }
@@ -849,7 +852,7 @@ function openSignup(ci, h) {
         <h2 id="dlg-title">Zapis jednorazowy</h2><p class="when">${esc(when)}</p>
         <label for="f-name">Imię i nazwisko<input id="f-name" autocomplete="name" required maxlength="80"></label>
         <label for="f-phone">Telefon <small>(nieobowiązkowo, widzi go tylko koordynator)</small><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></label>
-        <label for="f-pin">Wymyśl PIN (4 cyfry) <small>nieobowiązkowo: z telefonem i PIN-em od razu zakładasz konto, więc sam odwołasz zapis, dostaniesz przypomnienia i zobaczysz swoje terminy na każdym urządzeniu</small><input id="f-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]*"></label>
+        <label for="f-pin">Wymyśl PIN (4 cyfry) <small>nieobowiązkowo: z PIN-em masz konto i sam odwołasz zapis</small><input id="f-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]*"></label>
         <p class="muted">Masz już konto? <button type="button" class="linkbtn" data-goto="login">Zaloguj się</button>.</p>
         ${statusLine}
         <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn guest">Zapisz się</button></div></div></form>`);
@@ -1182,7 +1185,7 @@ function urgentGaps() {
 }
 // kafle w „Pilnych”: pamiętamy, czy ktoś je rozwinął (domyślnie zwinięte)
 const uOpen = {};
-function tileOpen(key) { if (key in uOpen) return uOpen[key]; try { return localStorage.getItem(key) === "1"; } catch { return false; } }
+function tileOpen(key) { if (key in uOpen) return uOpen[key]; const def = /FreeOpen$/.test(key); try { const v = localStorage.getItem(key); return v === null ? def : v === "1"; } catch { return def; } }
 function setTileOpen(key, v) { uOpen[key] = v; try { localStorage.setItem(key, v ? "1" : "0"); } catch {} }
 // kolor godziny wg konwencji: zielony = jest ktoś z deklaracją (konto), żółty = same osoby bez rejestracji,
 // czarny = nikogo, ktoś niedawno zrezygnował ze stałej godziny, pomarańczowy = nikogo, stały uczestnik odwołał ten dzień, czerwony = nikogo
@@ -1340,6 +1343,7 @@ function renderWho() {
   $("who").innerHTML = state.session
     ? `<span>Zalogowano: <strong>${esc(state.session.user.name)}</strong></span><button type="button" class="linkbtn" data-mode="account">Moje terminy</button><button type="button" class="linkbtn" data-act="logout">Wyloguj</button>`
     : `<span>Nie jesteś zalogowany.</span><button type="button" class="linkbtn" data-goto="login">Zaloguj się</button><button type="button" class="linkbtn" data-goto="register">Załóż konto</button>`;
+  if (state.cols && state.mode !== "account") renderSchedule(); // opis i limity zależą od zalogowania
 }
 function gotoAccount(tab) {
   state.accountTab = tab; busy = false; hideDialog(true);
@@ -1365,8 +1369,8 @@ const guestRows = l => l.map(x => `<div class="gm-row"><span class="gm-when">${e
 function renderGuestMine(openIt) {
   const bar = $("guest-mine-bar"), box = $("guest-mine"); if (!bar || !box) return;
   const l = guestList();
-  bar.hidden = !!state.session;
-  const link = document.querySelector('[data-menu="mine"]'); if (link) link.hidden = !!state.session;
+  bar.hidden = !!state.session || !l.length; // pusta belka nic nowej osobie nie mówi
+  const link = document.querySelector('[data-menu="mine"]'); if (link) link.hidden = bar.hidden;
   if (openIt) bar.open = true;
   if (!l.length) { box.innerHTML = '<p class="muted">Nie masz jeszcze zapisów zrobionych bez konta na tym urządzeniu. Po zapisie jednorazowym termin pojawi się tutaj.</p>'; return; }
   box.innerHTML = `<p class="muted">Zapisy bez konta, pamiętane na tym urządzeniu. Odwołanie: kontakt z koordynatorem.</p>` +
@@ -1517,10 +1521,10 @@ $("print").addEventListener("click", () => {
 })();
 if (live && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js?api=" + encodeURIComponent(CONFIG.sheetUrl)).catch(() => {});
 
-// kafle „Wolne godziny” i „Harmonogram”: domyślnie zwinięte, telefon pamięta, czy ktoś je rozwinął
-[["free-tile", "adoracja.freeOpen"], ["week-tile", "adoracja.weekOpen"]].forEach(([id, key]) => {
+// kafle: „Wolne godziny” domyślnie rozwinięte, „Harmonogram” zwinięty; urządzenie pamięta wybór osoby
+[["free-tile", "adoracja.freeOpen", true], ["week-tile", "adoracja.weekOpen", false]].forEach(([id, key, def]) => {
   const t = $(id);
-  try { t.open = localStorage.getItem(key) === "1"; } catch {}
+  t.open = def; try { const v = localStorage.getItem(key); if (v !== null) t.open = v === "1"; } catch {}
   t.addEventListener("toggle", () => { if (!printing) try { localStorage.setItem(key, t.open ? "1" : "0"); } catch {} });
 });
 // wydruk: harmonogram musi być rozwinięty
