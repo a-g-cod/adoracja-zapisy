@@ -9,10 +9,10 @@ Ponowne dotknięcie otwartej belki ją zwija.
 
 | Belka | Kolor | Do czego |
 |---|---|---|
+| **Zaloguj się** / **Moje konto** | zielona | logowanie, zakładanie konta, moje terminy, powiadomienia |
 | **Pilne deklaracje** | czerwona | godziny w najbliższych 7 dniach, w których brakuje osoby z deklaracją |
 | **Zapis jednorazowy** | żółta (bez logowania) / zielona (po zalogowaniu) | zapis na konkretny dzień i godzinę |
 | **Deklaracja stała** | zielona | stała godzina co tydzień |
-| **Zaloguj się** / **Moje konto** | zielona | logowanie, zakładanie konta, moje terminy, powiadomienia |
 
 Przycisk **menu (☰)** w lewym górnym rogu jest zawsze widoczny, także podczas przewijania. Otwiera listę belek; wybranie pozycji otwiera tę belkę i przewija do niej.
 
