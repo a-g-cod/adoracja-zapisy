@@ -22,7 +22,7 @@ Nazwy belek zależą od zalogowania: bez logowania są opisowe, po zalogowaniu z
 |---|---|
 | Zaloguj się | Moje konto |
 | Wykaz deklaracji pilnych | Uzupełnij pilne braki |
-| Wykaz zapisów jednorazowych | Zapisz się jednorazowo |
+| Zapisz się jednorazowo | Zapisz się jednorazowo |
 | Wykaz deklaracji stałych | Zadeklaruj się na stałe |
 
 W belkach z harmonogramem są dwa kafle:

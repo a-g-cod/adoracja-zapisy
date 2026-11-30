@@ -1260,7 +1260,7 @@ function renderWho() {
   // nazwy belek i menu: po zalogowaniu czynne (zachęta do działania), bez logowania opisowe (wykaz)
   const in_ = !!state.session;
   const NAMES = { account: in_ ? "Moje konto" : "Zaloguj się", urgent: in_ ? "Uzupełnij pilne braki" : "Wykaz deklaracji pilnych",
-    once: in_ ? "Zapisz się jednorazowo" : "Wykaz zapisów jednorazowych", standing: in_ ? "Zadeklaruj się na stałe" : "Wykaz deklaracji stałych" };
+    once: "Zapisz się jednorazowo" /* także bez konta */, standing: in_ ? "Zadeklaruj się na stałe" : "Wykaz deklaracji stałych" };
   Object.entries(NAMES).forEach(([m, n]) => document.querySelectorAll(`.mode[data-mode="${m}"], [data-menu="${m}"]`).forEach(el => el.textContent = n));
   // zapis jednorazowy: zielony dla zalogowanych, żółty dla osób bez rejestracji
   const on = document.querySelector('.mode[data-mode="once"]'); if (on) { on.classList.toggle("go", !!state.session); on.classList.toggle("guest", !state.session); }
