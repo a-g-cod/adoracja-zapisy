@@ -1322,7 +1322,7 @@ function renderWho() {
     once: "Zapisz się jednorazowo" /* także bez konta */, standing: in_ ? "Zadeklaruj się na stałe" : "Wykaz deklaracji stałych" };
   Object.entries(NAMES).forEach(([m, n]) => document.querySelectorAll(`.mode[data-mode="${m}"], [data-menu="${m}"]`).forEach(el => el.textContent = n));
   // kolejność belek i menu: gość – konto, zapis jednorazowy, stałe, pilne; zalogowany – konto, pilne, stałe, jednorazowy
-  const ORDER = in_ ? ["mine", "account", "urgent", "standing", "once"] : ["mine", "account", "once", "standing", "urgent"];
+  const ORDER = in_ ? ["mine", "account", "urgent", "standing", "once"] : ["mine", "once", "account", "standing", "urgent"];
   const modes = document.querySelector(".modes"), menu = $("menu");
   ORDER.forEach(m => {
     const bar = modes && modes.querySelector(`.bar[data-bar="${m}"]`); if (bar) modes.appendChild(bar);

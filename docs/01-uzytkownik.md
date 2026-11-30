@@ -21,8 +21,8 @@ Nazwy belek zależą od zalogowania: bez logowania są opisowe, po zalogowaniu z
 | Bez logowania | Po zalogowaniu |
 |---|---|
 | Moje zapisy (zapisy bez konta z tego urządzenia) | (w Moim koncie) |
-| Zaloguj się | Moje konto |
-| Zapisz się jednorazowo | Uzupełnij pilne braki |
+| Zapisz się jednorazowo | Moje konto |
+| Zaloguj się | Uzupełnij pilne braki |
 | Wykaz deklaracji stałych | Zadeklaruj się na stałe |
 | Wykaz deklaracji pilnych | Zapisz się jednorazowo |
 
