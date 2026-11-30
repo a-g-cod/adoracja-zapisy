@@ -21,9 +21,11 @@ Nazwy belek zależą od zalogowania: bez logowania są opisowe, po zalogowaniu z
 | Bez logowania | Po zalogowaniu |
 |---|---|
 | Zaloguj się | Moje konto |
-| Wykaz deklaracji pilnych | Uzupełnij pilne braki |
-| Zapisz się jednorazowo | Zapisz się jednorazowo |
+| Zapisz się jednorazowo | Uzupełnij pilne braki |
 | Wykaz deklaracji stałych | Zadeklaruj się na stałe |
+| Wykaz deklaracji pilnych | Zapisz się jednorazowo |
+
+Kolejność belek (i pozycji w menu) też zależy od zalogowania, tak jak w tabeli powyżej.
 
 W belkach z harmonogramem są dwa kafle:
 

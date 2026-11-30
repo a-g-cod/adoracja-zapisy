@@ -1262,6 +1262,13 @@ function renderWho() {
   const NAMES = { account: in_ ? "Moje konto" : "Zaloguj się", urgent: in_ ? "Uzupełnij pilne braki" : "Wykaz deklaracji pilnych",
     once: "Zapisz się jednorazowo" /* także bez konta */, standing: in_ ? "Zadeklaruj się na stałe" : "Wykaz deklaracji stałych" };
   Object.entries(NAMES).forEach(([m, n]) => document.querySelectorAll(`.mode[data-mode="${m}"], [data-menu="${m}"]`).forEach(el => el.textContent = n));
+  // kolejność belek i menu: gość – konto, zapis jednorazowy, stałe, pilne; zalogowany – konto, pilne, stałe, jednorazowy
+  const ORDER = in_ ? ["account", "urgent", "standing", "once"] : ["account", "once", "standing", "urgent"];
+  const modes = document.querySelector(".modes"), menu = $("menu");
+  ORDER.forEach(m => {
+    const bar = modes && modes.querySelector(`.bar[data-bar="${m}"]`); if (bar) modes.appendChild(bar);
+    const link = menu && menu.querySelector(`[data-menu="${m}"]`); if (link) menu.appendChild(link);
+  });
   // zapis jednorazowy: zielony dla zalogowanych, żółty dla osób bez rejestracji
   const on = document.querySelector('.mode[data-mode="once"]'); if (on) { on.classList.toggle("go", !!state.session); on.classList.toggle("guest", !state.session); }
   const mo = document.querySelector('[data-menu="once"]'); if (mo) { mo.classList.toggle("go", !!state.session); mo.classList.toggle("guest", !state.session); }
