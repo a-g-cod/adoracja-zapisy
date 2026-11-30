@@ -273,6 +273,13 @@ footer { color: var(--muted); font-size: .9rem; }
 .menu a.urgent { --c: var(--sw-empty); } .menu a.go { --c: var(--sw-ok); } .menu a.guest { --c: var(--sw-one); }
 .bar { scroll-margin-top: 76px; }
 @media print { .menu-btn, .menu { display: none !important; } }
+/* moje zapisy bez konta (pamiętane na tym telefonie) */
+.guest-mine { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: inset 8px 0 0 var(--sw-one); padding: 14px 16px 14px 24px; display: grid; gap: 10px; }
+.guest-mine h2 { font-size: 1.1rem; }
+.guest-mine .gm-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.guest-mine .gm-when { font-weight: 600; }
+.confirm-when { font-size: 1.35rem; font-weight: 700; color: var(--ink); background: var(--one-bg); border-left: 8px solid var(--sw-one); border-radius: 10px; padding: 12px 14px; }
+@media print { .guest-mine { display: none !important; } }
 .modes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .bar-body input { min-width: 0; }
 .bar { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: clip; } /* clip, nie hidden: inaczej nagłówek tabeli nie przykleja się przy przewijaniu */
@@ -370,6 +377,7 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
 
   <p class="demo" id="demo" hidden>Wersja demonstracyjna: liczby są przykładowe, a zapisy i konta działają tylko w tej karcie przeglądarki.</p>
 
+  <section class="guest-mine" id="guest-mine" aria-label="Moje zapisy na tym telefonie" hidden></section>
   <nav class="modes" aria-label="Rodzaj zapisu">
     <div class="bar" data-bar="account"><button type="button" class="mode go" data-mode="account" aria-expanded="false">Moje konto</button><div class="bar-body" hidden></div></div>
     <div class="bar" data-bar="urgent"><button type="button" class="mode urgent" data-mode="urgent" aria-expanded="false">Pilne deklaracje</button><div class="bar-body" hidden></div></div>
@@ -818,7 +826,9 @@ function openSignup(ci, h) {
       runBusy(form, "Zapisywanie…", async () => {
         const d = await apiPost(body);
         if (d.mine) state.mine = d.mine;
-        state.pending = null; busy = false; closeDialog();
+        state.pending = null; busy = false;
+        if (!state.session && !d.restored) { guestAdd(c.date, h, body.name); renderGuestMine(); showGuestConfirm(c.date, h); loadSchedule(); return; }
+        closeDialog();
         toast(d.restored ? `Przywrócono Twój stały termin: ${c.long}, ${range(h)}.` : `Zapisano: ${c.long}, ${range(h)}. Dziękujemy!`);
         loadSchedule();
       });
@@ -1254,6 +1264,7 @@ function setMode(mode, then, nav = "push") {
 }
 function renderWho() {
   // przycisk zakładki konta: „Moje konto” po zalogowaniu, „Zaloguj się” dla gości
+  renderGuestMine();
   // nazwy belek i menu: po zalogowaniu czynne (zachęta do działania), bez logowania opisowe (wykaz)
   const in_ = !!state.session;
   const NAMES = { account: in_ ? "Moje konto" : "Zaloguj się", urgent: in_ ? "Uzupełnij pilne braki" : "Wykaz deklaracji pilnych",
@@ -1281,11 +1292,74 @@ function gotoAccount(tab) {
 let toastTimer;
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 4500); }
 
+// ---- Zapisy bez konta pamiętane na tym telefonie (tylko w tej przeglądarce; serwer ich nie łączy z osobą)
+function guestList() {
+  let l = []; try { l = JSON.parse(localStorage.getItem("adoracja.guest") || "[]"); } catch {}
+  return (Array.isArray(l) ? l : []).filter(x => x && x.date && !isPast(x.date, x.hour + 1))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
+}
+function guestAdd(date, hour, name) {
+  const l = guestList().filter(x => !(x.date === date && x.hour === hour)); l.push({ date, hour, name });
+  try { localStorage.setItem("adoracja.guest", JSON.stringify(l)); } catch {}
+}
+function guestRemove(date, hour) {
+  try { localStorage.setItem("adoracja.guest", JSON.stringify(guestList().filter(x => !(x.date === date && x.hour === hour)))); } catch {}
+  renderGuestMine();
+}
+function renderGuestMine() {
+  const box = $("guest-mine"); if (!box) return;
+  const l = state.session ? [] : guestList();
+  box.hidden = !l.length;
+  if (!l.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<h2>Moje zapisy na tym telefonie</h2>
+    <p class="muted">Zapisy bez konta. Widać je tylko na tym telefonie. Odwołanie: kontakt z koordynatorem.</p>` +
+    l.map(x => `<div class="gm-row"><span class="gm-when">${esc(dateLong(x.date))}, ${range(x.hour)}</span>
+      <span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small ghost" data-ics="${x.date}|${x.hour}">Dodaj do kalendarza</button>
+      <button type="button" class="linkbtn" data-guest-hide="${x.date}|${x.hour}">Ukryj</button></span></div>`).join("");
+}
+// godzina w Polsce → czas UTC (z uwzględnieniem czasu letniego)
+function warsawUtc(date, h) {
+  const [y, m, d] = date.split("-").map(Number), want = Date.UTC(y, m - 1, d, h);
+  let t = want;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const s = new Date(t).toLocaleString("sv-SE", { timeZone: "Europe/Warsaw", hour12: false });
+      const [Y, M, D, H, Mi] = s.match(/\d+/g).map(Number);
+      t = want - (Date.UTC(Y, M - 1, D, H, Mi) - t);
+    } catch { t = want - 3600000; }
+  }
+  return new Date(t);
+}
+function downloadIcs(date, hour) {
+  const f = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const start = warsawUtc(date, hour), end = new Date(start.getTime() + 3600000);
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Adoracja Bochnia//PL", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+    `UID:adoracja-${date}-${hour}@a-g-cod.github.io`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(start)}`, `DTEND:${f(end)}`,
+    "SUMMARY:Adoracja Najświętszego Sakramentu", "LOCATION:Kaplica Matki Bożej Różańcowej\\, Parafia św. Mikołaja\\, Bochnia",
+    `DESCRIPTION:Moja godzina adoracji: ${dateLong(date)}\\, ${range(hour)}.`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Za godzinę adoracja", "TRIGGER:-PT1H", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+  a.download = `adoracja-${date}-${pad(hour).slice(0, 2)}.ics`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+// okno potwierdzenia po zapisie bez konta: zostaje, dopóki osoba go nie zamknie
+function showGuestConfirm(date, hour) {
+  $("dialog").innerHTML = `<div style="display:grid;gap:16px">
+    <h2 id="dlg-title">Zapisano. Dziękujemy!</h2>
+    <p class="confirm-when">${esc(dateLong(date))}<br>${range(hour)}</p>
+    <p>Ten termin zapamiętaliśmy na tym telefonie: zobaczysz go na górze strony w „Moich zapisach”. Możesz też dodać go do kalendarza w telefonie (z przypomnieniem godzinę wcześniej) albo zrobić zrzut ekranu.</p>
+    <div class="actions"><button type="button" class="btn ghost go" data-ics="${date}|${hour}">Dodaj do kalendarza</button><button type="button" class="btn go" data-close>OK</button></div></div>`;
+  const ok = $("dialog").querySelector("[data-close]"); if (ok) ok.focus();
+}
 function setMenu(open) { $("menu").hidden = !open; $("menu-btn").setAttribute("aria-expanded", open ? "true" : "false"); }
 document.addEventListener("click", e => {
   const t = e.target;
   // menu w rogu: otwiera belkę i przewija do niej
   if (t.closest("#menu-btn")) { setMenu($("menu").hidden); return; }
+  const ics = t.closest("[data-ics]"); if (ics) { const [d, h] = ics.dataset.ics.split("|"); downloadIcs(d, +h); return; }
+  const gh = t.closest("[data-guest-hide]"); if (gh) { const [d, h] = gh.dataset.guestHide.split("|"); guestRemove(d, +h); return; }
   const mi = t.closest("[data-menu]");
   if (mi) {
     e.preventDefault(); setMenu(false);
