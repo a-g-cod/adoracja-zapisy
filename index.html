@@ -656,22 +656,23 @@ let busy = false;
 
 function loadSession() { try { return JSON.parse(localStorage.getItem("adoracja.session") || "null"); } catch { return null; } }
 function saveSession(s) { try { s ? localStorage.setItem("adoracja.session", JSON.stringify(s)) : localStorage.removeItem("adoracja.session"); } catch {} }
-function setSession(token, user, mine) { state.session = { token, user }; state.mine = mine || state.mine; saveSession(state.session); claimGuest(); }
-// po zalogowaniu zapisy bez konta z tego telefonu same przechodzą do konta (serwer sprawdza ID zapisu albo imię i nazwisko)
+function setSession(token, user, mine) { state.session = { token, user }; state.mine = mine || state.mine; saveSession(state.session); }
+// przycisk w Moim koncie: przeniesienie zapisów bez konta z tego telefonu do konta (serwer sprawdza ID zapisu albo imię i nazwisko)
 let claiming = false;
-async function claimGuest() {
+async function claimGuest(btn) {
   const l = guestList();
   if (!state.session || !l.length || claiming) return;
-  claiming = true;
+  claiming = true; if (btn) { btn.disabled = true; btn.textContent = "Przenoszenie…"; }
   try {
     const d = await apiPost({ action: "claim", token: state.session.token, items: l });
     const gone = new Set((d.done || []).map(x => x.date + "|" + x.hour));
     try { localStorage.setItem("adoracja.guest", JSON.stringify(guestList().filter(x => !gone.has(x.date + "|" + x.hour)))); } catch {}
     if (d.mine) state.mine = d.mine;
-    if (d.claimed) toast(d.claimed === 1 ? "Zapis zrobiony bez konta przeniesiono do Twojego konta." : `Zapisy zrobione bez konta (${d.claimed}) przeniesiono do Twojego konta.`);
-    renderGuestMine(); if (state.mode === "account") renderAccount();
-    if (d.claimed && state.mode !== "account" && state.cols) loadSchedule();
-  } catch {} finally { claiming = false; }
+    const left = guestList().length;
+    toast(d.claimed ? (d.claimed === 1 ? "Zapis przeniesiono do Twojego konta." : `Przeniesiono do Twojego konta: ${d.claimed}.`) + (left ? " Pozostałych nie udało się przenieść." : "")
+      : "Nie udało się przenieść. Zapis jest pewnie na inne imię i nazwisko niż w koncie. Skontaktuj się z koordynatorem.");
+  } catch (e) { toast(e.code === "unknown_action" ? "Ta funkcja nie jest jeszcze włączona na serwerze. Spróbuj później." : (ERRORS[e.code] || "Nie udało się przenieść. Spróbuj ponownie.")); }
+  finally { claiming = false; renderGuestMine(); if (state.mode === "account") renderAccount(); }
 }
 function logout(silent) {
   state.session = null; state.mine = null; saveSession(null);
@@ -996,7 +997,7 @@ function renderAccount() {
     <div class="cards">
       <section class="card"><h2>Moja deklaracja stała</h2><div class="items">${standing}</div></section>
       <section class="card"><h2>Moje zapisy jednorazowe</h2><div class="items">${once}</div></section>
-      ${guestList().length ? `<section class="card guest-mine"><h2>Zapisy z tego telefonu bez konta</h2><p class="muted">Tych zapisów nie dało się przenieść do konta (np. zapis na inne imię i nazwisko). Odwołanie: kontakt z koordynatorem.</p>${guestRows(guestList())}</section>` : ""}
+      ${guestList().length ? `<section class="card guest-mine"><h2>Zapisy z tego telefonu bez konta</h2><p class="muted">Zrobione na tym telefonie bez logowania. Po przeniesieniu do konta możesz je sam odwołać i widzisz je na każdym urządzeniu.</p>${guestRows(guestList())}<button type="button" class="btn go" data-claim>Przenieś do mojego konta</button></section>` : ""}
       <section class="card" id="card-push"><h2>Powiadomienia na telefonie</h2><div id="push-box"><p class="loading">Sprawdzam…</p></div></section>
       <section class="card"><h2>Moje dane</h2>
         <p><strong>${esc(u.name)}</strong><br><span class="muted">tel. ${esc(fmtPhone(u.phone))}${u.email ? `<br>${esc(u.email)}` : ""}</span></p>
@@ -1412,6 +1413,7 @@ document.addEventListener("click", e => {
   // menu w rogu: otwiera belkę i przewija do niej
   if (t.closest("#menu-btn")) { setMenu($("menu").hidden); return; }
   const ics = t.closest("[data-ics]"); if (ics) { const [d, h] = ics.dataset.ics.split("|"); downloadIcs(d, +h); return; }
+  const cl = t.closest("[data-claim]"); if (cl) { claimGuest(cl); return; }
   const gh = t.closest("[data-guest-hide]"); if (gh) { const [d, h] = gh.dataset.guestHide.split("|"); guestRemove(d, +h); return; }
   const mi = t.closest("[data-menu]");
   if (mi && mi.dataset.menu === "mine") { e.preventDefault(); setMenu(false); const g = $("guest-mine-bar"); g.open = true; requestAnimationFrame(() => g.scrollIntoView({ block: "start" })); return; }
@@ -1505,7 +1507,7 @@ $("demo").hidden = live;
 state.session = loadSession();
 const startMode = Object.keys(HASH).find(k => HASH[k] === location.hash.slice(1)) || "once";
 setMode(startMode, null, "none"); histSet({ mode: startMode }, false);
-if (state.session) refreshMine().finally(claimGuest);
+if (state.session) refreshMine();
 </script>
 
 </body>

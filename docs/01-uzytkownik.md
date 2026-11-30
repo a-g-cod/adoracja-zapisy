@@ -67,10 +67,9 @@ Jeśli numer ma już konto, strona poprosi o zalogowanie (link **Masz już konto
 Po zapisie bez konta zostaje na ekranie okno z dniem i godziną (zamyka się przyciskiem **OK**).
 Termin jest też zapamiętany **na tym telefonie**: dla osób niezalogowanych pierwsza belka na stronie to
 **Moje zapisy** (termin jest tam do czasu, aż minie).
-Po zalogowaniu albo założeniu konta na tym telefonie takie zapisy **same przechodzą do konta**: widać je w **Moim koncie**,
-można je odwołać i widać je na innych urządzeniach. Przechodzą zapisy zrobione na tym telefonie (starsze, sprzed 1.12.2026,
-tylko jeśli imię i nazwisko jest takie samo jak w koncie). Te, których nie da się przenieść, zostają w **Moim koncie**
-w sekcji „Zapisy z tego telefonu bez konta”. Przy każdym zapisie jest przycisk
+Po zalogowaniu na tym telefonie takie zapisy widać w **Moim koncie** w sekcji „Zapisy z tego telefonu bez konta”.
+Przycisk **Przenieś do mojego konta** dołącza je do konta: wtedy można je samodzielnie odwołać i widać je na innych urządzeniach.
+Starsze zapisy (sprzed 1.12.2026) dadzą się przenieść tylko wtedy, gdy imię i nazwisko jest takie samo jak w koncie. Przy każdym zapisie jest przycisk
 **Dodaj do kalendarza**: pobiera plik kalendarza z wydarzeniem i przypomnieniem godzinę wcześniej.
 Zapamiętanie działa tylko w tej przeglądarce na tym telefonie; wyczyszczenie danych przeglądarki je usuwa.
 Dopóki zapis nie jest w koncie, nie odwołasz go sam. W razie potrzeby skontaktuj się z koordynatorem.
