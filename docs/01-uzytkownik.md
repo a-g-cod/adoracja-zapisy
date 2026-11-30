@@ -1,0 +1,111 @@
+# Instrukcja dla osób adorujących
+
+Strona: <https://a-g-cod.github.io/adoracja-zapisy/>
+
+## Ekran główny
+
+Pod zdjęciem kaplicy są cztery **belki**. Dotknięcie belki rozwija ją, a pozostałe się zwijają.
+Ponowne dotknięcie otwartej belki ją zwija.
+
+| Belka | Kolor | Do czego |
+|---|---|---|
+| **Pilne deklaracje** | czerwona | godziny w najbliższych 7 dniach, w których brakuje osoby z deklaracją |
+| **Zapis jednorazowy** | żółta (bez logowania) / zielona (po zalogowaniu) | zapis na konkretny dzień i godzinę |
+| **Deklaracja stała** | zielona | stała godzina co tydzień |
+| **Zaloguj się** / **Moje konto** | zielona | logowanie, zakładanie konta, moje terminy, powiadomienia |
+
+W belkach z harmonogramem są dwa kafle:
+
+- **Wolne godziny**: pasek z dniami tygodnia. Po wybraniu dnia widać tylko te godziny, w których brakuje ludzi, każda z przyciskiem „Zapisz się”.
+- **Harmonogram**: tabela całego tygodnia (24 godziny × 7 dni) z liczbą osób w każdej godzinie. Dotknięcie pola otwiera zapis na tę godzinę. Wiersz z dniami i datami zostaje u góry ekranu podczas przewijania.
+
+Kafle pamiętają, czy były rozwinięte.
+
+## Co oznaczają kolory w harmonogramie
+
+| Kolor | Znaczenie |
+|---|---|
+| 🟩 zielony | jest co najmniej jedna osoba z deklaracją (z kontem) |
+| 🟨 żółty | są tylko osoby zapisane bez rejestracji |
+| 🟧 pomarańczowy | nikogo; stały uczestnik odwołał ten jeden dzień |
+| ⬛ czarny | nikogo; ktoś niedawno (do 4 tygodni temu) zrezygnował ze stałej godziny |
+| 🟥 czerwony | nikogo nie ma |
+
+Liczba w polu to zawsze wszystkie osoby w tej godzinie. W belce **Deklaracja stała** liczą się tylko
+deklaracje stałe, więc są tam tylko kolory zielony, czarny i czerwony.
+
+## Zapis jednorazowy bez konta
+
+1. Otwórz belkę **Zapis jednorazowy**.
+2. Wybierz dzień i godzinę z listy albo dotknij pola w harmonogramie.
+3. Wpisz imię i nazwisko (telefon jest nieobowiązkowy, widzi go tylko koordynator) i naciśnij **Zapisz się**.
+
+Bez konta można zapisać się najwyżej tydzień do przodu (dziś i 6 kolejnych dni).
+Takiego zapisu nie odwołasz sam. W razie potrzeby skontaktuj się z koordynatorem.
+
+## Konto
+
+Konto jest potrzebne do deklaracji stałej, do pilnych deklaracji i do samodzielnego odwoływania.
+
+- **Załóż konto**: imię i nazwisko, numer telefonu (9 cyfr), e-mail (nieobowiązkowo), 4-cyfrowy PIN wpisany dwa razy.
+- **Zaloguj się**: numer telefonu i PIN. Telefon pamięta zalogowanie.
+- Po 5 błędnych próbach logowanie na ten numer jest zablokowane na 15 minut.
+- Zapomniany PIN albo zmiana danych: skontaktuj się z koordynatorem.
+
+Jeśli zaczniesz zapis bez konta, a strona poprosi o zalogowanie, to po zalogowaniu lub
+założeniu konta wrócisz od razu do tego samego terminu.
+
+## Deklaracja stała
+
+1. Zaloguj się.
+2. Otwórz belkę **Deklaracja stała** i wybierz dzień tygodnia i godzinę.
+3. Naciśnij **Zadeklaruj**. Od teraz ta godzina jest Twoja co tydzień.
+
+W **Moim koncie** przy deklaracji widać najbliższe daty:
+
+- **Odwołaj ten dzień** (pomarańczowy): nie przyjdziesz tylko tego jednego dnia. Godzina zrobi się pomarańczowa i trafi do pilnych.
+- **Przywróć** (zielony): cofa odwołanie dnia.
+- **Zrezygnuj z deklaracji** (czarny): rezygnujesz na stałe. Godzina przez 4 tygodnie będzie czarna.
+
+Zapis jednorazowy na odwołany dzień własnej stałej godziny po prostu przywraca ten dzień.
+
+## Zapis jednorazowy z kontem
+
+Po zalogowaniu belka **Zapis jednorazowy** jest zielona. Można zapisać się do 8 tygodni do przodu
+(strzałki **Wstecz** i **Dalej** zmieniają tydzień). Zapis odwołasz w **Moim koncie**
+czerwonym przyciskiem **Odwołaj**.
+
+## Pilne deklaracje
+
+Lista godzin w najbliższych 7 dniach, w których nie ma nikogo z deklaracją: czerwonych,
+żółtych, pomarańczowych i czarnych. Przy każdej godzinie jest wyjaśnienie i przyciski:
+
+- **Przyjdę jednorazowo**: zapis na ten jeden dzień.
+- **Przyjdę na stałe**: deklaracja stała na ten dzień tygodnia i godzinę. Ten przycisk nie pojawia się, jeśli ktoś już ma tu deklarację stałą (np. tylko odwołał jeden dzień).
+
+Pilne zapisy wymagają konta.
+
+## Aplikacja na telefonie
+
+Stronę można zainstalować jak aplikację. Ikona pojawi się na ekranie telefonu.
+
+- **Android (Chrome)**: na stronie pojawi się pasek „Aplikacja na telefon” z przyciskiem **Zainstaluj aplikację**. Można też wybrać w menu ⋮ „Dodaj do ekranu głównego”.
+- **iPhone (Safari)**: przycisk **Udostępnij** → **Do ekranu początkowego**.
+
+Przytrzymanie ikony aplikacji na Androidzie pokazuje skróty: Pilne deklaracje, Zapis jednorazowy, Moje konto.
+
+## Powiadomienia
+
+W **Moim koncie** w sekcji **Powiadomienia na telefonie** można włączyć:
+
+- **Przypomnienia o moich godzinach**: wieczorem dzień wcześniej (od 19:00) i około godzinę przed adoracją. Treść zawiera dzień, datę i godzinę.
+- **Pilne braki**: gdy w ciągu najbliższych 48 godzin godzina, w której ktoś był, nagle zostaje pusta. Wysyłane tylko między 7:00 a 21:00, najwyżej 3 dziennie. Osoba, która sama odwołała termin, nie dostaje o nim powiadomienia.
+
+Przycisk **Wyślij próbne powiadomienie** sprawdza, czy wszystko działa.
+Na iPhonie powiadomienia działają tylko w zainstalowanej aplikacji (iOS 16.4 lub nowszy).
+Ustawienia dotyczą tego jednego telefonu.
+
+## Przycisk Wstecz
+
+Strzałka **Wstecz** w telefonie najpierw zamyka otwarte okno, potem wraca do poprzedniej belki,
+a dopiero na końcu wychodzi ze strony.
