@@ -988,14 +988,12 @@ function renderAccount() {
           ${skipped ? `<button type="button" class="btn small go" data-act="unskip" data-id="${esc(s.id)}" data-date="${d}">Przywróć</button>`
                     : `<button type="button" class="btn small skip" data-act="skip" data-id="${esc(s.id)}" data-date="${d}">Odwołaj ten dzień</button>`}</div>`;
       }).join("")}
-      <div class="row"><span class="muted">Seria co tydzień w kalendarzu, z przypomnieniem godzinę wcześniej.</span><button type="button" class="btn small ghost" data-ics-series="${esc(s.id)}">Dodaj do kalendarza</button></div>
       <div class="row"><span class="muted">Nie możesz już przychodzić w tej godzinie?</span><button type="button" class="btn small gone" data-act="undeclare" data-id="${esc(s.id)}" data-label="${DAYS[s.day]}, ${range(s.hour)}">Zrezygnuj z deklaracji</button></div>
     </div>`).join("")
     : `<p class="muted">Nie masz jeszcze stałej godziny. <button type="button" class="linkbtn" data-mode="standing">Wybierz godzinę</button></p>`;
   const once = m.once.length ? m.once.map(o => `
     <div class="item"><div class="row"><span><strong>${dateLong(o.date)}</strong>, ${range(o.hour)}</span>
-      <span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small ghost" data-ics="${o.date}|${o.hour}">Dodaj do kalendarza</button>
-      <button type="button" class="btn small red" data-act="cancelOnce" data-id="${esc(o.id)}">Odwołaj</button></span></div></div>`).join("")
+      <button type="button" class="btn small red" data-act="cancelOnce" data-id="${esc(o.id)}">Odwołaj</button></div></div>`).join("")
     : `<p class="muted">Brak zaplanowanych zapisów jednorazowych. <button type="button" class="linkbtn" data-mode="once">Zapisz się na konkretny dzień</button></p>`;
   v.innerHTML = `
     <div class="cards">
@@ -1421,8 +1419,6 @@ document.addEventListener("click", e => {
   const t = e.target;
   // menu w rogu: otwiera belkę i przewija do niej
   if (t.closest("#menu-btn")) { setMenu($("menu").hidden); return; }
-  const ser = t.closest("[data-ics-series]"); if (ser) { const x = state.mine && state.mine.standing.find(s => s.id === ser.dataset.icsSeries);
-    if (x) downloadIcs(nextDates(x.day, x.hour, 1)[0], x.hour, x); return; }
   const ics = t.closest("[data-ics]"); if (ics) { const [d, h] = ics.dataset.ics.split("|"); downloadIcs(d, +h); return; }
   const cl = t.closest("[data-claim]"); if (cl) { claimGuest(cl); return; }
   if (t.closest("#menu-logout")) { e.preventDefault(); setMenu(false); if (!busy) logout(); return; }

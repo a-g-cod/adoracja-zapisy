@@ -96,9 +96,6 @@ W **Moim koncie** przy deklaracji widać najbliższe daty:
 - **Odwołaj ten dzień** (pomarańczowy): nie przyjdziesz tylko tego jednego dnia. Godzina zrobi się pomarańczowa i trafi do pilnych.
 - **Przywróć** (zielony): cofa odwołanie dnia.
 - **Zrezygnuj z deklaracji** (czarny): rezygnujesz na stałe. Godzina przez 4 tygodnie będzie czarna.
-- **Dodaj do kalendarza**: pobiera plik z serią co tydzień (z przypomnieniem godzinę wcześniej); dni już odwołane są w nim pominięte. Przy zapisach jednorazowych w Moim koncie jest taki sam przycisk dla pojedynczego terminu.
-
-Plik kalendarza to jednorazowe dodanie: późniejsze odwołanie albo rezygnacja nie zmienią kalendarza w telefonie, trzeba je tam usunąć ręcznie.
 
 Zapis jednorazowy na odwołany dzień własnej stałej godziny po prostu przywraca ten dzień.
 
