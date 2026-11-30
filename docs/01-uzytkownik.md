@@ -16,6 +16,15 @@ Ponowne dotknięcie otwartej belki ją zwija.
 
 Przycisk **menu (☰)** w lewym górnym rogu jest zawsze widoczny, także podczas przewijania. Otwiera listę belek; wybranie pozycji otwiera tę belkę i przewija do niej.
 
+Nazwy belek zależą od zalogowania: bez logowania są opisowe, po zalogowaniu zachęcają do działania.
+
+| Bez logowania | Po zalogowaniu |
+|---|---|
+| Zaloguj się | Moje konto |
+| Wykaz deklaracji pilnych | Uzupełnij pilne braki |
+| Wykaz zapisów jednorazowych | Zapisz się jednorazowo |
+| Wykaz deklaracji stałych | Zadeklaruj się na stałe |
+
 W belkach z harmonogramem są dwa kafle:
 
 - **Wolne godziny**: pasek z dniami tygodnia. Po wybraniu dnia widać tylko te godziny, w których brakuje ludzi, każda z przyciskiem „Zapisz się”.

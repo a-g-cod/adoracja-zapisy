@@ -1257,10 +1257,13 @@ function setMode(mode, then, nav = "push") {
 }
 function renderWho() {
   // przycisk zakładki konta: „Moje konto” po zalogowaniu, „Zaloguj się” dla gości
-  const acc = document.querySelector('.mode[data-mode="account"]'); if (acc) acc.textContent = state.session ? "Moje konto" : "Zaloguj się";
+  // nazwy belek i menu: po zalogowaniu czynne (zachęta do działania), bez logowania opisowe (wykaz)
+  const in_ = !!state.session;
+  const NAMES = { account: in_ ? "Moje konto" : "Zaloguj się", urgent: in_ ? "Uzupełnij pilne braki" : "Wykaz deklaracji pilnych",
+    once: in_ ? "Zapisz się jednorazowo" : "Wykaz zapisów jednorazowych", standing: in_ ? "Zadeklaruj się na stałe" : "Wykaz deklaracji stałych" };
+  Object.entries(NAMES).forEach(([m, n]) => document.querySelectorAll(`.mode[data-mode="${m}"], [data-menu="${m}"]`).forEach(el => el.textContent = n));
   // zapis jednorazowy: zielony dla zalogowanych, żółty dla osób bez rejestracji
   const on = document.querySelector('.mode[data-mode="once"]'); if (on) { on.classList.toggle("go", !!state.session); on.classList.toggle("guest", !state.session); }
-  const ma = document.querySelector('[data-menu="account"]'); if (ma) ma.textContent = state.session ? "Moje konto" : "Zaloguj się";
   const mo = document.querySelector('[data-menu="once"]'); if (mo) { mo.classList.toggle("go", !!state.session); mo.classList.toggle("guest", !state.session); }
   $("who").innerHTML = state.session
     ? `<span>Zalogowano: <strong>${esc(state.session.user.name)}</strong></span><button type="button" class="linkbtn" data-mode="account">Moje terminy</button><button type="button" class="linkbtn" data-act="logout">Wyloguj</button>`
