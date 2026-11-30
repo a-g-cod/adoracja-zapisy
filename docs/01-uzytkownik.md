@@ -14,6 +14,8 @@ Ponowne dotknięcie otwartej belki ją zwija.
 | **Deklaracja stała** | zielona | stała godzina co tydzień |
 | **Zaloguj się** / **Moje konto** | zielona | logowanie, zakładanie konta, moje terminy, powiadomienia |
 
+Przycisk **menu (☰)** w lewym górnym rogu jest zawsze widoczny, także podczas przewijania. Otwiera listę belek; wybranie pozycji otwiera tę belkę i przewija do niej.
+
 W belkach z harmonogramem są dwa kafle:
 
 - **Wolne godziny**: pasek z dniami tygodnia. Po wybraniu dnia widać tylko te godziny, w których brakuje ludzi, każda z przyciskiem „Zapisz się”.
