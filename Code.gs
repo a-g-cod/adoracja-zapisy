@@ -523,20 +523,27 @@ function tick_(at) {
   if (props.getProperty('statusDay') !== D) { props.setProperty('statusDay', D); try { setStatus_(); } catch (e) {} }
   const send = (flag, uid, msg, ttl) => subs.filter(s => s[flag] && s.user === uid).forEach(s => sent.push([s.key, deliver_(s, msg, ttl)]));
 
-  // 1) wieczorem dzień wcześniej
-  if (H >= EVENING_HOUR && H < 22 && props.getProperty('remEvening') !== D) {
-    props.setProperty('remEvening', D);
+  // przypomnienia: pamiętamy, komu i o który termin już przypomnieliśmy, żeby zapisy zrobione
+  // tuż przed godziną (np. o 20:50 na 21:00) też dostały przypomnienie przy najbliższym uruchomieniu
+  const M = H * 60 + Number(Utilities.formatDate(at, TZ, 'm'));
+  let done = {}; try { done = JSON.parse(props.getProperty('remSent') || '{}'); } catch (e) {}
+  const keep = addDays_(D, -1); Object.keys(done).forEach(k => { if (k.split('|')[1] < keep) delete done[k]; });
+  // 1) wieczorem dzień wcześniej (19:00–22:00), raz na osobę
+  if (H >= EVENING_HOUR && H < 22) {
     const T = addDays_(D, 1);
-    byUser_(slotsOn_(T)).forEach((hours, uid) => send('rem', uid,
-      { title: 'Jutro Twoja adoracja', body: hours.map(h => when_(T, h)).join('\n'), url: './#konto', tag: 'rem-' + T }, 6 * 3600));
+    byUser_(slotsOn_(T)).forEach((hours, uid) => {
+      const k = 'e|' + T + '|' + uid; if (done[k]) return; done[k] = 1;
+      send('rem', uid, { title: 'Jutro Twoja adoracja', body: hours.map(h => when_(T, h)).join('\n'), url: './#konto', tag: 'rem-' + T }, 6 * 3600);
+    });
   }
-  // 2) godzinę przed
-  const nd = H === 23 ? addDays_(D, 1) : D, nh = (H + 1) % 24, hk = nd + '|' + nh;
-  if (props.getProperty('remHour') !== hk) {
-    props.setProperty('remHour', hk);
-    byUser_(slotsOn_(nd).filter(x => x.hour === nh)).forEach((hours, uid) => send('rem', uid,
-      { title: 'Za godzinę Twoja adoracja', body: when_(nd, nh), url: './#konto', tag: 'rem-' + hk }, 3600));
-  }
+  // 2) godzinę przed: terminy, które zaczynają się w ciągu najbliższych 60 minut
+  [D, addDays_(D, 1)].forEach((date, off) => slotsOn_(date).forEach(x => {
+    const ahead = off * 1440 + x.hour * 60 - M;
+    if (ahead <= 0 || ahead > 60) return;
+    const k = 'h|' + date + '|' + x.hour + '|' + x.uid; if (done[k]) return; done[k] = 1;
+    send('rem', x.uid, { title: ahead > 30 ? 'Za godzinę Twoja adoracja' : 'Wkrótce Twoja adoracja', body: when_(date, x.hour), url: './#konto', tag: 'rem-' + date + '|' + x.hour }, 3600);
+  }));
+  props.setProperty('remSent', JSON.stringify(done));
   // 3) pilne: godzina, która była obsadzona, a teraz nikogo nie ma (odwołanie lub rezygnacja)
   const days = week_(D), covered = [], gaps = [];
   days.forEach((d, i) => d.declared.forEach((n, h) => {
