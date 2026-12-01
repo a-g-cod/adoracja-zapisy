@@ -107,7 +107,7 @@ Twojej adoracji (stałe jako seria co tydzień i jednorazowe), więc nowe zapisy
 a odwołane same znikają. Kalendarz Google odświeża je co kilka godzin (czasem do doby).
 
 Aplikacja nie ma dostępu do Twojego kalendarza i nie widzi innych wydarzeń. Do wyboru są dwa przyciski:
-**Dodaj do Kalendarza Google (Android)** i **Dodaj do kalendarza w iPhonie lub Outlooku**.
+**Dodaj do Kalendarza Google (Android)** i **Dodaj do kalendarza w iPhonie lub Outlooku**. Pod nimi jest pole z adresem i przycisk **Kopiuj adres**, gdy kalendarz trzeba dodać ręcznie („kalendarz z adresu URL”).
 
 ## Zapis jednorazowy z kontem
 

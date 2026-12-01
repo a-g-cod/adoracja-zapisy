@@ -1440,6 +1440,9 @@ async function showCal(btn) {
       ${CONFIG.sheetUrl ? "" : '<p class="muted">W wersji demonstracyjnej adres nie działa.</p>'}
       <a class="btn go" style="text-decoration:none" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}" target="_blank" rel="noopener">Dodaj do Kalendarza Google (Android)</a>
       <a class="btn go" style="text-decoration:none" href="${esc(webcal)}">Dodaj do kalendarza w iPhonie lub Outlooku</a>
+      <label for="cal-url" class="muted">Albo skopiuj adres i dodaj go w kalendarzu jako „kalendarz z adresu URL”:
+        <input id="cal-url" readonly value="${esc(url)}"></label>
+      <button type="button" class="btn ghost" data-cal-copy>Kopiuj adres</button>
       </div>`;
   } catch (e) { btn.disabled = false; toast(message(e)); }
 }
@@ -1483,6 +1486,8 @@ document.addEventListener("click", e => {
   if (t.closest("#menu-btn")) { setMenu($("menu").hidden); return; }
   const ics = t.closest("[data-ics]"); if (ics) { const [d, h] = ics.dataset.ics.split("|"); downloadIcs(d, +h); return; }
   const cal = t.closest("[data-cal]"); if (cal) { showCal(cal); return; }
+  if (t.closest("[data-cal-copy]")) { const i = $("cal-url"); i.select(); const done = () => toast("Adres skopiowany.");
+    try { navigator.clipboard.writeText(i.value).then(done, () => { document.execCommand("copy"); done(); }); } catch { document.execCommand("copy"); done(); } return; }
   const cl = t.closest("[data-claim]"); if (cl) { claimGuest(cl); return; }
   if (t.closest("#menu-logout")) { e.preventDefault(); setMenu(false); if (!busy) logout(); return; }
   const mi = t.closest("[data-menu]");
