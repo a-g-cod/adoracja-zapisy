@@ -39,10 +39,10 @@ Na początku „Wolne godziny” są rozwinięte, a „Harmonogram” zwinięty.
 | Kolor | Znaczenie |
 |---|---|
 | 🟩 zielony | jest co najmniej jedna osoba z deklaracją (z kontem) |
-| 🟨 żółty | są tylko osoby zapisane bez rejestracji |
+| 🟨 żółty | są tylko osoby zapisane bez konta |
 | 🟧 pomarańczowy | nikogo; stały uczestnik odwołał ten jeden dzień |
 | ⬛ czarny | nikogo; ktoś niedawno (do 4 tygodni temu) zrezygnował ze stałej godziny |
-| 🟥 czerwony | nikogo nie ma |
+| 🟥 czerwony | nikt nie jest zapisany |
 
 Liczba w polu to zawsze wszystkie osoby w tej godzinie. W belce **Adoracja stała** liczą się tylko
 deklaracje stałe, więc są tam tylko kolory zielony, czarny i czerwony.

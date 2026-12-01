@@ -727,7 +727,7 @@ function renderSchedule() {
   const once = state.mode === "once";
   $("mode-lead").innerHTML = once
     ? (state.session
-      ? "<strong>Zapis na konkretny dzień.</strong> Liczby pokazują wszystkie osoby w danej godzinie. Czerwone i żółte godziny to braki: nikogo nie ma albo są tylko osoby bez rejestracji. Możesz zapisać się kilka tygodni do przodu."
+      ? "<strong>Zapis na konkretny dzień.</strong> Liczby pokazują wszystkie osoby w danej godzinie. Czerwone i żółte godziny to braki: nikt nie jest zapisany albo są tylko osoby bez konta. Możesz zapisać się kilka tygodni do przodu."
       : "<strong>Zapis na konkretny dzień, bez konta.</strong> Liczby pokazują, ile osób będzie w danej godzinie: stali uczestnicy i zapisani jednorazowo. Bez konta można zapisać się najwyżej tydzień do przodu.")
     : "<strong>Stała godzina co tydzień.</strong> Liczby pokazują tylko osoby z deklaracją stałą. Do zapisu potrzebne jest konto (numer telefonu i PIN).";
   $("weeknav").hidden = !once;
@@ -768,7 +768,7 @@ function renderSchedule() {
     const n = k => lv.filter(x => x === k).length;
     $("summary").innerHTML = `<span class="pill empty">${n("empty")} bez nikogo</span>` +
       (n("gone") ? `<span class="pill gone">${n("gone")} po rezygnacji</span>` : "") + (n("skip") ? `<span class="pill skip">${n("skip")} odwołane</span>` : "") +
-      `<span class="pill one">${n("one")} tylko bez rejestracji</span><span class="pill ok">${n("ok")} z deklaracją</span>`;
+      `<span class="pill one">${n("one")} tylko bez konta</span><span class="pill ok">${n("ok")} z deklaracją</span>`;
   } else { // deklaracje stałe: tylko osoby z deklaracją, więc bez żółtego i pomarańczowego
     const lv = cols.flatMap(c => c.counts.map((_, h) => sLevel(c, h))), nG = lv.filter(x => x === "gone").length;
     $("summary").innerHTML = `<span class="pill empty">${empty - nG} bez nikogo</span>` + (nG ? `<span class="pill gone">${nG} po rezygnacji</span>` : "") +
@@ -783,7 +783,7 @@ function renderSchedule() {
     : "") + col.counts.map((n, h) => (onlyEmpty && !open(col, h)) || (once && isPast(col.date, h)) ? "" : live(col, h)
     ? `<div class="hour is-${once ? uLevel(col, h) : sLevel(col, h)}" data-col="${sel}" data-hour="${h}">
          <span class="time">${range(h)}</span>
-         <span class="count">${n === 0 ? (once ? uLevel(col, h) : sLevel(col, h)) === "gone" ? "Nikogo: ktoś niedawno zrezygnował ze stałej godziny" : once && uLevel(col, h) === "skip" ? "Nikogo: stały uczestnik odwołał ten dzień" : "Nikt jeszcze nie jest zapisany" : once && col.declared[h] === 0 ? `Same osoby bez rejestracji: <strong>${people(n)}</strong>` : `Zapisane: <strong>${people(n)}</strong>`}</span>
+         <span class="count">${n === 0 ? (once ? uLevel(col, h) : sLevel(col, h)) === "gone" ? "Nikogo: ktoś niedawno zrezygnował ze stałej godziny" : once && uLevel(col, h) === "skip" ? "Nikogo: stały uczestnik odwołał ten dzień" : "Nikt nie jest zapisany" : once && col.declared[h] === 0 ? `Same osoby bez konta: <strong>${people(n)}</strong>` : `Zapisane: <strong>${people(n)}</strong>`}</span>
          <button class="btn ${once && !state.session ? "guest" : "go"}${n >= 2 ? " ghost" : ""}" data-col="${sel}" data-hour="${h}">Zapisz się</button>
        </div>`
     : `<div class="hour is-past"><span class="time">${range(h)}</span><span class="count">${anonLimit && col.date > anonLimit ? "Zapis bez konta tylko tydzień do przodu" : ""}</span></div>`).join("");
@@ -1193,14 +1193,14 @@ const uLevel = (d, h) => (d.declared || d.counts)[h] > 0 ? "ok" : d.counts[h] > 
   : (d.withdrawn || [])[h] > 0 ? "gone" : (d.skipped || [])[h] > 0 ? "skip" : "empty";
 // deklaracje stałe: tylko zielony, czarny i czerwony
 const sLevel = (c, h) => c.counts[h] > 0 ? "ok" : (c.withdrawn || [])[h] > 0 ? "gone" : "empty";
-const LEGEND = { ok: ["k", "jest osoba z deklaracją"], one: ["g", "same osoby bez rejestracji"],
-  skip: ["s", "nikogo, stały uczestnik odwołał ten dzień"], gone: ["x", "nikogo, ktoś niedawno zrezygnował ze stałej godziny"], empty: ["", "nikogo nie ma"] };
+const LEGEND = { ok: ["k", "jest osoba z deklaracją"], one: ["g", "same osoby bez konta"],
+  skip: ["s", "nikogo, stały uczestnik odwołał ten dzień"], gone: ["x", "nikogo, ktoś niedawno zrezygnował ze stałej godziny"], empty: ["", "nikt nie jest zapisany"] };
 const legendHtml = (kinds, okText) => kinds.map(k => `<span class="${LEGEND[k][0]}">${k === "ok" && okText ? okText : LEGEND[k][1]}</span>`).join("");
-const WHY = { empty: "Nikt nie jest zapisany ani zadeklarowany", skip: "Stały uczestnik odwołał ten dzień, nikt go nie zastępuje", gone: "Ktoś niedawno zrezygnował ze stałej deklaracji w tej godzinie, nikt go nie zastępuje" };
+const WHY = { empty: "Nikt nie jest zapisany", skip: "Stały uczestnik odwołał ten dzień, nikt go nie zastępuje", gone: "Ktoś niedawno zrezygnował ze stałej deklaracji w tej godzinie, nikt go nie zastępuje" };
 function renderUrgent() {
   if (state.mode !== "urgent") return;
   const gaps = urgentGaps(), v = $("view-urgent");
-  const intro = `<p class="mode-lead"><strong>Tu brakuje osób w najbliższym tygodniu.</strong> To godziny, w których nikt nie jest zadeklarowany${gaps.length ? ` (${gaps.length})` : ""}. Wybierz, czy przyjdziesz jednorazowo, czy będziesz przychodzić na stałe co tydzień. Do zapisu potrzebne jest konto.</p>
+  const intro = `<p class="mode-lead"><strong>Tu brakuje osób w najbliższym tygodniu.</strong> To godziny, w których nie ma nikogo z kontem${gaps.length ? ` (${gaps.length})` : ""}. Wybierz, czy przyjdziesz jednorazowo, czy będziesz przychodzić na stałe co tydzień. Do zapisu potrzebne jest konto.</p>
     <p class="ulegend">${legendHtml(["ok", "one", "skip", "gone", "empty"])}</p>`;
   // pasek dni jak w zapisie jednorazowym; domyślnie pierwszy dzień z brakami
   const days = urgentData ? urgentData.days : [];
@@ -1215,7 +1215,7 @@ function renderUrgent() {
     ${!dayGaps.length ? '<p class="notice">W tym dniu wszystkie godziny są obsadzone. Dziękujemy!</p>' : `<div class="ulist">${dayGaps.map(g => `
         <div class="urow ${g.level === "one" ? "guest" : g.level}">
           <div class="top"><span class="time">${range(g.hour)}</span><span class="why">${g.level === "one"
-            ? `Zapisana ${people(g.guests)} bez rejestracji, ale brak deklaracji` : WHY[g.level]}</span></div>
+            ? `Zapisana ${people(g.guests)} bez konta` : WHY[g.level]}</span></div>
           <div class="btns">
             <button type="button" class="btn go" data-u-kind="once" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę jednorazowo</button>
             ${g.noStanding ? `<button type="button" class="btn ghost go" data-u-kind="standing" data-u-date="${g.date}" data-u-hour="${g.hour}">Przyjdę na stałe</button>` : ""}
@@ -1246,7 +1246,7 @@ function openUrgentCell(date, hour) {
   const d = urgentData.days.find(x => x.date === date); if (!d) return;
   const lvl = uLevel(d, hour), decl = (d.declared || d.counts)[hour], all = d.counts[hour];
   const status = WHY[lvl] ? WHY[lvl] + "."
-    : lvl === "one" ? `Zapisana ${people(all)} bez rejestracji, ale brak deklaracji.`
+    : lvl === "one" ? `Zapisana ${people(all)} bez konta.`
     : `Zapisane: ${people(all)}${decl < all ? `, w tym z deklaracją: ${decl}` : ""}.`;
   openDialog(`<div style="display:grid;gap:16px">
     <h2 id="dlg-title">${esc(dateLong(date))}, ${range(hour)}</h2>
