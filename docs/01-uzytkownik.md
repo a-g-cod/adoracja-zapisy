@@ -32,7 +32,7 @@ W belkach z harmonogramem są dwa kafle:
 - **Wolne godziny**: pasek z dniami tygodnia. Po wybraniu dnia widać tylko te godziny, w których brakuje ludzi, każda z przyciskiem „Zapisz się”.
 - **Harmonogram**: tabela całego tygodnia (24 godziny × 7 dni) z liczbą osób w każdej godzinie. Dotknięcie pola otwiera zapis na tę godzinę. Wiersz z dniami i datami zostaje u góry ekranu podczas przewijania.
 
-Na początku „Wolne godziny” są rozwinięte, a „Harmonogram” zwinięty. Kafle pamiętają, czy były rozwinięte.
+Po otwarciu belki oba kafle są od razu rozwinięte; można je zwinąć przyciskiem **Zwiń**.
 
 ## Co oznaczają kolory w harmonogramie
 

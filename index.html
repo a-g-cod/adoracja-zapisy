@@ -714,11 +714,13 @@ async function loadSchedule() {
     if (state.mode === "once") {
       const d = await apiGet({ view: "week", start: state.weekStart });
       if (stale()) return;
+      state.colsMode = mode;
       state.serverToday = d.today || todayIso(); state.serverHour = d.hour ?? new Date().getHours();
       state.cols = d.days.map(x => ({ date: x.date, day: x.dow, short: SHORT[x.dow], sub: dateShort(x.date), long: dateLong(x.date), all: x.counts, declared: x.declared || x.counts, skipped: x.skipped, withdrawn: x.withdrawn }));
     } else {
       const d = await apiGet({});
       if (stale()) return;
+      state.colsMode = mode;
       state.cols = DAYS.map((name, i) => ({ day: i, short: SHORT[i], sub: "", long: name, counts: d.grid[i], withdrawn: d.gone ? d.gone[i] : null }));
     }
   } catch (e) {
@@ -1191,8 +1193,8 @@ function urgentGaps() {
 }
 // kafle w „Pilnych”: pamiętamy, czy ktoś je rozwinął (domyślnie zwinięte)
 const uOpen = {};
-function tileOpen(key) { if (key in uOpen) return uOpen[key]; const def = /FreeOpen$/.test(key); try { const v = localStorage.getItem(key); return v === null ? def : v === "1"; } catch { return def; } }
-function setTileOpen(key, v) { uOpen[key] = v; try { localStorage.setItem(key, v ? "1" : "0"); } catch {} }
+function tileOpen(key) { return key in uOpen ? uOpen[key] : true; } // po otwarciu belki oba kafle są rozwinięte
+function setTileOpen(key, v) { uOpen[key] = v; }
 // kolor godziny wg konwencji: zielony = jest ktoś z deklaracją (konto), żółty = same osoby bez rejestracji,
 // czarny = nikogo, ktoś niedawno zrezygnował ze stałej godziny, pomarańczowy = nikogo, stały uczestnik odwołał ten dzień, czerwony = nikogo
 const uLevel = (d, h) => (d.declared || d.counts)[h] > 0 ? "ok" : d.counts[h] > 0 ? "one"
@@ -1320,6 +1322,10 @@ function openUrgent(kind, date, hour) {
 const HASH = { urgent: "pilne", once: "jednorazowy", standing: "staly", account: "konto" };
 // belki: otwarta jest belka wybranego trybu, a w niej opis i widok (wolne godziny / harmonogram)
 function placeView(mode, changed) {
+  if (changed) { // nowa belka: wolne godziny i harmonogram od razu rozwinięte
+    ["free-tile", "week-tile", "u-free-tile", "u-week-tile"].forEach(id => { const t = $(id); if (t) t.open = true; });
+    for (const k in uOpen) delete uOpen[k];
+  }
   let open = null;
   document.querySelectorAll(".bar:not(.gbar)").forEach(b => {
     const on = b.dataset.bar === mode, body = b.querySelector(".bar-body");
@@ -1377,7 +1383,7 @@ function renderWho() {
   $("who").innerHTML = state.session
     ? `<span>Zalogowano: <strong>${esc(state.session.user.name)}</strong></span><button type="button" class="linkbtn" data-mode="account">Moje terminy</button><button type="button" class="linkbtn" data-act="logout">Wyloguj</button>`
     : `<span>Nie jesteś zalogowany.</span><button type="button" class="linkbtn" data-goto="login">Zaloguj się</button><button type="button" class="linkbtn" data-goto="register">Załóż konto</button>`;
-  if (state.cols && state.mode !== "account") renderSchedule(); // opis i limity zależą od zalogowania
+  if (state.cols && state.colsMode === state.mode) renderSchedule(); // opis i limity zależą od zalogowania
 }
 function gotoAccount(tab) {
   state.accountTab = tab; busy = false; hideDialog(true);
@@ -1555,12 +1561,8 @@ $("print").addEventListener("click", () => {
 })();
 if (live && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js?api=" + encodeURIComponent(CONFIG.sheetUrl)).catch(() => {});
 
-// kafle: „Wolne godziny” domyślnie rozwinięte, „Harmonogram” zwinięty; urządzenie pamięta wybór osoby
-[["free-tile", "adoracja.freeOpen", true], ["week-tile", "adoracja.weekOpen", false]].forEach(([id, key, def]) => {
-  const t = $(id);
-  t.open = def; try { const v = localStorage.getItem(key); if (v !== null) t.open = v === "1"; } catch {}
-  t.addEventListener("toggle", () => { if (!printing) try { localStorage.setItem(key, t.open ? "1" : "0"); } catch {} });
-});
+// kafle „Wolne godziny” i „Harmonogram”: rozwijane przy każdym otwarciu belki (placeView)
+["free-tile", "week-tile"].forEach(id => { $(id).open = true; });
 // wydruk: harmonogram musi być rozwinięty
 let printing = false, weekWasOpen = false;
 window.addEventListener("beforeprint", () => { printing = true; weekWasOpen = $("week-tile").open; $("week-tile").open = true; });

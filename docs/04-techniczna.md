@@ -114,7 +114,7 @@ Wydruk A4 używa odcieni szarości.
 - **Historia**: zmiana trybu i otwarcie okna dodają wpis `history.pushState`, więc przycisk Wstecz zamyka okno, potem wraca do poprzedniej belki.
 - **Czas**: liczony w strefie `Europe/Warsaw` (`nowPl()`), minione godziny są ukryte na listach i wyłączone w tabelach.
 - **Zapisy gościa**: `localStorage["adoracja.guest"]` = `[{date, hour, name, id}]`; przycisk „Przenieś do mojego konta” (`claimGuest()`) wysyła `claim` i usuwa przeniesione.
-- **Sesja**: `localStorage["adoracja.session"]` = `{token, user}`. Stan kafli: `adoracja.freeOpen`, `adoracja.weekOpen`, `adoracja.uFreeOpen`, `adoracja.uWeekOpen`.
+- **Sesja**: `localStorage["adoracja.session"]` = `{token, user}`. Kafle są rozwijane przy każdym otwarciu belki (`placeView`), ich stan nie jest zapamiętywany.
 - **Tryb demonstracyjny**: gdy `CONFIG.sheetUrl` jest pusty, obiekt `demo` odtwarza logikę serwera w pamięci przeglądarki (z przykładowymi danymi, także pomarańczową i czarną godziną).
 - **Pilne** wczytują się dopiero po rozwinięciu belki, żeby start strony był szybki.
 - Nagłówek tabeli (`thead th`) jest `position: sticky`; belka ma `overflow: clip` (a nie `hidden`), żeby to działało.
