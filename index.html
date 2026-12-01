@@ -62,7 +62,7 @@ body {
   font-size: 18px; line-height: 1.5;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 24px 48px;
+  padding-block: calc(92px + env(safe-area-inset-top, 0px)) 48px;
 }
 .wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 28px; }
 h1, h2 { text-wrap: balance; margin: 0; line-height: 1.2; }
@@ -138,7 +138,7 @@ header { display: grid; gap: 8px; }
 .week { overflow: clip; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 table { border-collapse: collapse; width: 100%; min-width: 320px; font-variant-numeric: tabular-nums; }
 th, td { text-align: center; padding: 3px; font-size: .85rem; }
-thead th { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; background: var(--surface); padding: 8px 3px; font-weight: 600; box-shadow: 0 1px 0 var(--line); }
+thead th { position: sticky; top: calc(72px + env(safe-area-inset-top, 0px)); z-index: 2; background: var(--surface); padding: 8px 3px; font-weight: 600; box-shadow: 0 1px 0 var(--line); }
 tfoot th { padding: 8px 3px; font-weight: 600; }
 tbody th { color: var(--muted); font-weight: 500; text-align: right; padding-right: 10px; white-space: nowrap; }
 .cell { width: 100%; min-height: 30px; border: 0; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; }
@@ -175,7 +175,7 @@ footer { color: var(--muted); font-size: 1rem; }
 .hero .text { display: grid; gap: 10px; min-width: 0; }
 .hero img { width: 200px; height: 200px; border-radius: 14px; border: 3px solid #d9ad45; box-shadow: 0 10px 30px rgb(0 0 0 / .45); }
 @media (max-width: 600px) {
-  .hero { grid-template-columns: 1fr auto; gap: 14px; padding: 16px 16px 16px 66px; } /* z lewej miejsce na przycisk menu */
+  .hero { grid-template-columns: 1fr auto; gap: 14px; padding: 16px; }
   .hero h1 { font-size: 1.25rem; }
   .hero .lead, .hero .eyebrow { display: none; }
   .hero .parish { font-size: .85rem; }
@@ -262,12 +262,14 @@ footer { color: var(--muted); font-size: 1rem; }
 .urow .btns .btn { flex: 1 1 140px; }
 
 /* menu w lewym górnym rogu: zawsze widoczne przy przewijaniu */
+.topbar { position: fixed; z-index: 14; top: 0; left: 0; right: 0; height: calc(72px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 16px 0 calc(76px + env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; background: var(--bg); border-bottom: 1px solid var(--line); font-weight: 700; color: var(--accent); font-size: 1.1rem; }
 .menu-btn { position: fixed; z-index: 15; top: calc(10px + env(safe-area-inset-top, 0px)); left: calc(10px + env(safe-area-inset-left, 0px));
   width: 52px; height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
   display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 14px rgb(0 0 0 / .25); }
 .menu-btn svg { width: 26px; height: 26px; }
 .menu-btn:focus-visible, .menu a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-.menu { position: fixed; z-index: 15; top: calc(70px + env(safe-area-inset-top, 0px)); left: calc(10px + env(safe-area-inset-left, 0px));
+.menu { position: fixed; z-index: 15; top: calc(78px + env(safe-area-inset-top, 0px)); left: calc(10px + env(safe-area-inset-left, 0px));
   width: min(300px, calc(100vw - 20px)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
   box-shadow: 0 10px 30px rgb(0 0 0 / .3); padding: 6px; display: grid; gap: 4px; }
 .menu a { display: block; padding: 14px 16px; border-radius: 10px; color: var(--ink); font-weight: 600; text-decoration: none; font-size: 1.05rem; box-shadow: inset 6px 0 0 var(--c, var(--accent)); }
@@ -275,12 +277,15 @@ footer { color: var(--muted); font-size: 1rem; }
 .menu a[aria-current="page"] { background: var(--bg); }
 .menu a.out { --c: var(--accent); margin-bottom: 6px; border-bottom: 1px solid var(--line); border-radius: 10px 10px 0 0; }
 .menu a.urgent { --c: var(--sw-empty); } .menu a.go { --c: var(--sw-ok); } .menu a.guest { --c: var(--sw-one); }
-.bar { scroll-margin-top: 76px; }
-@media print { .menu-btn, .menu { display: none !important; } }
+.bar { scroll-margin-top: 88px; }
+@media print { .menu-btn, .menu, .topbar { display: none !important; } body { padding-top: 0 !important; } }
 /* moje zapisy bez konta (pamiętane na tym urządzeniu) */
 .gbar > summary { list-style: none; }
 .gbar > summary::-webkit-details-marker { display: none; }
-.gbar[open] > summary.mode::after { content: "▴"; }
+.gbar[open] > summary.mode-name { display: block; }
+.legend-tg { margin: 0 0 10px; } .legend-tg > summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 6px 0; } .legend-tg[open] > summary { margin-bottom: 6px; }
+.mode-sub { display: block; font-weight: 400; font-size: .85em; color: var(--muted); }
+.mode::after { content: "▴"; }
 .gbar[open] > summary.mode { background: var(--bg); }
 .guest-mine .gm-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
 .guest-mine .gm-when { font-weight: 600; }
@@ -356,6 +361,7 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
 }
 </style>
 
+<div class="topbar" aria-hidden="true">Adoracja · Bochnia</div>
 <button type="button" class="menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
 </button>
@@ -784,7 +790,7 @@ function renderSchedule() {
     ? `<div class="hour is-${once ? uLevel(col, h) : sLevel(col, h)}" data-col="${sel}" data-hour="${h}">
          <span class="time">${range(h)}</span>
          <span class="count">${n === 0 ? (once ? uLevel(col, h) : sLevel(col, h)) === "gone" ? "Nikogo: ktoś niedawno zrezygnował ze stałej godziny" : once && uLevel(col, h) === "skip" ? "Nikogo: stały uczestnik odwołał ten dzień" : "Nikt nie jest zapisany" : once && col.declared[h] === 0 ? `Same osoby bez konta: <strong>${people(n)}</strong>` : `Zapisane: <strong>${people(n)}</strong>`}</span>
-         <button class="btn ${once && !state.session ? "guest" : "go"}${n >= 2 ? " ghost" : ""}" data-col="${sel}" data-hour="${h}">Zapisz się</button>
+         <button class="btn ${once && !state.session ? "guest" : "go"}${n >= 2 ? " ghost" : ""}" data-col="${sel}" data-hour="${h}">${once ? "Zapisz się" : "Zadeklaruj się"}</button>
        </div>`
     : `<div class="hour is-past"><span class="time">${range(h)}</span><span class="count">${anonLimit && col.date > anonLimit ? "Zapis bez konta tylko tydzień do przodu" : ""}</span></div>`).join("");
   const head = cols.map(c => `<th scope="col" title="${esc(c.long)}">${c.short}${c.sub ? `<small>${c.sub}</small>` : ""}</th>`).join("");
@@ -1201,7 +1207,7 @@ function renderUrgent() {
   if (state.mode !== "urgent") return;
   const gaps = urgentGaps(), v = $("view-urgent");
   const intro = `<p class="mode-lead"><strong>Tu brakuje osób w najbliższym tygodniu.</strong> To godziny, w których nie ma nikogo z kontem${gaps.length ? ` (${gaps.length})` : ""}. Wybierz, czy przyjdziesz jednorazowo, czy będziesz przychodzić na stałe co tydzień. Do zapisu potrzebne jest konto.</p>
-    <p class="ulegend">${legendHtml(["ok", "one", "skip", "gone", "empty"])}</p>`;
+    <details class="legend-tg"><summary>Co oznaczają kolory?</summary><p class="ulegend">${legendHtml(["ok", "one", "skip", "gone", "empty"])}</p></details>`;
   // pasek dni jak w zapisie jednorazowym; domyślnie pierwszy dzień z brakami
   const days = urgentData ? urgentData.days : [];
   const gapsOn = date => gaps.filter(g => g.date === date);
@@ -1263,11 +1269,33 @@ function openUrgent(kind, date, hour) {
   const when = kind === "once" ? `${dateLong(date)}, ${range(hour)}` : `${DAYS[day]}, ${range(hour)} (co tydzień, od ${dayMonth(date)})`;
   const title = kind === "once" ? "Zapis jednorazowy" : "Deklaracja stała";
   if (!state.session) {
+    // gość: konto zakładane w tym samym oknie (imię, telefon, PIN), potem od razu zapis
     state.pending = { mode: "urgent", kind, date, hour };
-    openDialog(`<div style="display:grid;gap:16px">
+    openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
       <h2 id="dlg-title">${title}</h2><p class="when">${esc(when)}</p>
-      <p>Pilne deklaracje wymagają konta, żeby koordynator wiedział, kto przyjdzie, i mógł się skontaktować. Zakładasz je raz: imię i nazwisko, numer telefonu i 4-cyfrowy PIN.</p>
-      <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="button" class="btn ghost go" data-goto="login">Mam konto</button><button type="button" class="btn go" data-goto="register">Załóż konto</button></div></div>`);
+      <p class="muted">Tu potrzebne jest konto, żeby koordynator wiedział, kto przyjdzie. Założysz je od razu, w tym oknie.</p>
+      <label for="g-name">Imię i nazwisko<input id="g-name" autocomplete="name" maxlength="80"></label>
+      <label for="g-phone">Numer telefonu <small>(widzi go tylko koordynator)</small><input id="g-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></label>
+      <label for="g-pin">Wymyśl PIN (4 cyfry) <small>do logowania</small><input id="g-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]*"></label>
+      <p class="muted">Masz już konto? <button type="button" class="linkbtn" data-goto="login">Zaloguj się</button>.</p>
+      ${statusLine}
+      <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn go">${kind === "once" ? "Zapisz się" : "Zadeklaruj"}</button></div></div></form>`);
+    $("dlg-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const form = e.target, err = form.querySelector(".err");
+      const name = $("g-name").value.trim(), phone = $("g-phone").value.trim(), pin = $("g-pin").value.trim();
+      const bad = name.length < 3 ? "Wpisz imię i nazwisko." : !normPhone(phone) ? "Numer telefonu powinien mieć 9 cyfr." : !/^\d{4}$/.test(pin) ? "PIN musi mieć dokładnie 4 cyfry." : "";
+      if (bad) { err.textContent = bad; err.hidden = false; return; }
+      runBusy(form, "Zapisywanie…", async () => {
+        const r = await apiPost({ action: "register", name, phone, email: "", pin });
+        setSession(r.token, r.user, r.mine); renderWho();
+        const d = await apiPost(kind === "once" ? { action: "once", token: r.token, date, hour } : { action: "declare", token: r.token, day, hour });
+        if (d.mine) state.mine = d.mine;
+        state.pending = null; busy = false; closeDialog(); state.cols = null;
+        renderUrgent();
+        toast((kind === "once" ? `Zapisano: ${when}.` : `Zadeklarowano: ${DAYS[day]}, ${range(hour)}, co tydzień.`) + " Konto założone, zapamiętaj swój PIN.");
+      });
+    });
     return;
   }
   openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
@@ -1328,7 +1356,13 @@ function renderWho() {
   // nazwy belek i menu: jednakowe dla wszystkich (zmienia się tylko belka konta)
   const in_ = !!state.session;
   const NAMES = { account: in_ ? "Moje konto" : "Zaloguj się", urgent: "Pilne godziny adoracji", once: "Adoracja jednorazowa", standing: "Adoracja stała" };
-  Object.entries(NAMES).forEach(([m, n]) => document.querySelectorAll(`.mode[data-mode="${m}"], [data-menu="${m}"]`).forEach(el => el.textContent = n));
+  // krótki podpis pod nazwą belki: nowa osoba od razu wie, czym różnią się drogi
+  const SUBS = { account: in_ ? "moje terminy i powiadomienia" : "albo załóż konto", once: in_ ? "na wybrany dzień" : "na wybrany dzień, także bez konta",
+    standing: "co tydzień o tej samej porze", urgent: "godziny, w których brakuje osób" };
+  Object.entries(NAMES).forEach(([m, n]) => {
+    document.querySelectorAll(`[data-menu="${m}"]`).forEach(el => el.textContent = n);
+    document.querySelectorAll(`.mode[data-mode="${m}"]`).forEach(el => el.innerHTML = `<span class="mode-name">${n}<small class="mode-sub">${SUBS[m]}</small></span>`);
+  });
   // kolejność belek i menu: gość – konto, zapis jednorazowy, stałe, pilne; zalogowany – konto, pilne, stałe, jednorazowy
   const ORDER = in_ ? ["mine", "account", "urgent", "standing", "once"] : ["mine", "once", "account", "standing", "urgent"];
   const modes = document.querySelector(".modes"), menu = $("menu");

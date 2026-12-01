@@ -49,6 +49,7 @@
 - Jednakowe nazwy belek: Pilne godziny adoracji, Adoracja jednorazowa, Adoracja stała; Wyloguj się na górze menu.
 - Moje konto: sekcja „Subskrybuj w kalendarzu” (prywatny adres kalendarza, odwołane terminy znikają same).
 - Wygoda: „Wolne godziny” od razu rozwinięte, mniejszy baner na telefonie, większy i ciemniejszy drobny tekst, „Moje zapisy” dopiero po pierwszym zapisie, krótszy opis PIN-u.
+- Nawigacja: pasek u góry z ☰, podpisy pod nazwami belek, w Pilnych zapis i konto w jednym oknie, zwijana legenda, „Zadeklaruj się” w Adoracji stałej.
 
 Szczegółowa lista zmian: historia commitów w repozytorium.
 

@@ -14,7 +14,7 @@ Ponowne dotknięcie otwartej belki ją zwija.
 | **Adoracja jednorazowa** | żółta (bez logowania) / zielona (po zalogowaniu) | zapis na konkretny dzień i godzinę |
 | **Adoracja stała** | zielona | stała godzina co tydzień |
 
-Przycisk **menu (☰)** w lewym górnym rogu jest zawsze widoczny, także podczas przewijania. Otwiera listę belek; wybranie pozycji otwiera tę belkę i przewija do niej. Po zalogowaniu na samej górze menu jest **Wyloguj się**.
+U góry ekranu jest wąski pasek z przyciskiem **menu (☰)**, zawsze widoczny, także podczas przewijania. Pod nazwą każdej belki jest krótki podpis, do czego służy. Otwiera listę belek; wybranie pozycji otwiera tę belkę i przewija do niej. Po zalogowaniu na samej górze menu jest **Wyloguj się**.
 
 Nazwy belek są takie same dla wszystkich; zmienia się tylko belka konta (**Zaloguj się** / **Moje konto**).
 Kolejność belek (i pozycji w menu) zależy od zalogowania:
@@ -123,7 +123,7 @@ Lista godzin w najbliższych 7 dniach, w których nie ma nikogo z kontem: czerwo
 - **Przyjdę jednorazowo**: zapis na ten jeden dzień.
 - **Przyjdę na stałe**: deklaracja stała na ten dzień tygodnia i godzinę. Ten przycisk nie pojawia się, jeśli ktoś już ma tu deklarację stałą (np. tylko odwołał jeden dzień).
 
-Pilne zapisy wymagają konta.
+Pilne zapisy wymagają konta. Osoba bez konta zakłada je od razu w oknie zapisu (imię i nazwisko, telefon, PIN). Objaśnienie kolorów jest pod „Co oznaczają kolory?”.
 
 ## Aplikacja na telefonie
 
