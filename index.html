@@ -1436,13 +1436,23 @@ async function showCal(btn) {
     const d = await apiPost({ action: "calKey", token: state.session.token });
     const url = (CONFIG.sheetUrl || "https://script.google.com/macros/s/…/exec") + "?view=ics&k=" + encodeURIComponent(d.key);
     const webcal = url.replace(/^https:/, "webcal:");
+    // telefon z Androidem nie obsługuje linków webcal, a Kalendarz Google na telefonie nie dodaje kalendarzy z adresu:
+    // tam pokazujemy adres do skopiowania i krótką instrukcję (dodanie na komputerze, potem synchronizacja w telefonie)
+    const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+    const copy = `<label for="cal-url" class="muted">Twój adres kalendarza:
+        <input id="cal-url" readonly value="${esc(url)}"></label>
+      <button type="button" class="btn go" data-cal-copy>Kopiuj adres</button>`;
+    const google = `<ol class="muted" style="margin:0;padding-left:1.2em">
+        <li>Skopiuj adres przyciskiem powyżej.</li>
+        <li>Na komputerze otwórz <strong>calendar.google.com</strong>, po lewej przy „Inne kalendarze” kliknij <strong>+</strong> i wybierz <strong>„Z adresu URL”</strong>.</li>
+        <li>Wklej adres i kliknij „Dodaj kalendarz”.</li>
+        <li>W telefonie w aplikacji Kalendarz Google: ☰ → Ustawienia → Adoracja → włącz <strong>Synchronizuj</strong>.</li></ol>`;
     box.innerHTML = `<div style="display:grid;gap:10px">
       ${CONFIG.sheetUrl ? "" : '<p class="muted">W wersji demonstracyjnej adres nie działa.</p>'}
-      <a class="btn go" style="text-decoration:none" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}" target="_blank" rel="noopener">Dodaj do Kalendarza Google (Android)</a>
-      <a class="btn go" style="text-decoration:none" href="${esc(webcal)}">Dodaj do kalendarza w iPhonie lub Outlooku</a>
-      <label for="cal-url" class="muted">Albo skopiuj adres i dodaj go w kalendarzu jako „kalendarz z adresu URL”:
-        <input id="cal-url" readonly value="${esc(url)}"></label>
-      <button type="button" class="btn ghost" data-cal-copy>Kopiuj adres</button>
+      ${ios ? `<a class="btn go" style="text-decoration:none" href="${esc(webcal)}">Dodaj do kalendarza w iPhonie</a>${copy}`
+        : android ? `<p class="muted">Kalendarz Google w telefonie nie pozwala dodać kalendarza z adresu, dlatego robi się to raz na komputerze:</p>${copy}${google}`
+        : `<a class="btn go" style="text-decoration:none" href="https://calendar.google.com/calendar/render?cid=${encodeURIComponent(url)}" target="_blank" rel="noopener">Dodaj do Kalendarza Google</a>
+           <a class="btn go" style="text-decoration:none" href="${esc(webcal)}">Dodaj do Outlooka lub kalendarza Apple</a>${copy}`}
       </div>`;
   } catch (e) { btn.disabled = false; toast(message(e)); }
 }

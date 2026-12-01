@@ -50,6 +50,7 @@
 - Moje konto: sekcja „Subskrybuj w kalendarzu” (prywatny adres kalendarza, odwołane terminy znikają same).
 - Wygoda: „Wolne godziny” od razu rozwinięte, mniejszy baner na telefonie, większy i ciemniejszy drobny tekst, „Moje zapisy” dopiero po pierwszym zapisie, krótszy opis PIN-u.
 - Nawigacja: pasek u góry z ☰, podpisy pod nazwami belek, w Pilnych zapis i konto w jednym oknie, zwijana legenda, „Zadeklaruj się” w Adoracji stałej.
+- Subskrypcja kalendarza zależna od urządzenia: na Androidzie adres do skopiowania z instrukcją (Kalendarz Google w telefonie nie dodaje kalendarzy z adresu, a linki webcal nie działają).
 
 Szczegółowa lista zmian: historia commitów w repozytorium.
 

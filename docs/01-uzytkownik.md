@@ -106,8 +106,11 @@ w telefonie lub na komputerze (Kalendarz Google, iPhone, Outlook). Kalendarz sam
 Twojej adoracji (stałe jako seria co tydzień i jednorazowe), więc nowe zapisy same się pojawiają,
 a odwołane same znikają. Kalendarz Google odświeża je co kilka godzin (czasem do doby).
 
-Aplikacja nie ma dostępu do Twojego kalendarza i nie widzi innych wydarzeń. Do wyboru są dwa przyciski:
-**Dodaj do Kalendarza Google (Android)** i **Dodaj do kalendarza w iPhonie lub Outlooku**. Pod nimi jest pole z adresem i przycisk **Kopiuj adres**, gdy kalendarz trzeba dodać ręcznie („kalendarz z adresu URL”).
+Aplikacja nie ma dostępu do Twojego kalendarza i nie widzi innych wydarzeń. Sekcja pokazuje Twój adres kalendarza i przycisk **Kopiuj adres**.
+
+- **iPhone:** przycisk **Dodaj do kalendarza w iPhonie** dodaje kalendarz od razu.
+- **Android (Kalendarz Google):** w telefonie nie da się dodać kalendarza z adresu. Skopiuj adres, na komputerze otwórz calendar.google.com, przy „Inne kalendarze” kliknij **+** → **Z adresu URL**, wklej adres. Potem w aplikacji w telefonie: ☰ → Ustawienia → Adoracja → **Synchronizuj**.
+- **Komputer:** przyciski **Dodaj do Kalendarza Google** oraz **Dodaj do Outlooka lub kalendarza Apple**.
 
 ## Zapis jednorazowy z kontem
 
