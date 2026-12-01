@@ -10,7 +10,7 @@ Ponowne dotknięcie otwartej belki ją zwija.
 | Belka | Kolor | Do czego |
 |---|---|---|
 | **Zaloguj się** / **Moje konto** | zielona | logowanie, zakładanie konta, moje terminy, powiadomienia |
-| **Pilne godziny adoracji** | czerwona | godziny w najbliższych 7 dniach, w których brakuje osoby z deklaracją |
+| **Pilne godziny adoracji** | czerwona | godziny w najbliższych 7 dniach, w których brakuje osoby z kontem |
 | **Adoracja jednorazowa** | żółta (bez logowania) / zielona (po zalogowaniu) | zapis na konkretny dzień i godzinę |
 | **Adoracja stała** | zielona | stała godzina co tydzień |
 
@@ -38,7 +38,7 @@ Na początku „Wolne godziny” są rozwinięte, a „Harmonogram” zwinięty.
 
 | Kolor | Znaczenie |
 |---|---|
-| 🟩 zielony | jest co najmniej jedna osoba z deklaracją (z kontem) |
+| 🟩 zielony | jest co najmniej jedna osoba z kontem |
 | 🟨 żółty | są tylko osoby zapisane bez konta |
 | 🟧 pomarańczowy | nikogo; stały uczestnik odwołał ten jeden dzień |
 | ⬛ czarny | nikogo; ktoś niedawno (do 4 tygodni temu) zrezygnował ze stałej godziny |
@@ -117,7 +117,7 @@ czerwonym przyciskiem **Odwołaj**.
 
 ## Pilne godziny adoracji
 
-Lista godzin w najbliższych 7 dniach, w których nie ma nikogo z deklaracją: czerwonych,
+Lista godzin w najbliższych 7 dniach, w których nie ma nikogo z kontem: czerwonych,
 żółtych, pomarańczowych i czarnych. Przy każdej godzinie jest wyjaśnienie i przyciski:
 
 - **Przyjdę jednorazowo**: zapis na ten jeden dzień.

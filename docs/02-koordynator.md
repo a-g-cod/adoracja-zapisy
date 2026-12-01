@@ -38,7 +38,7 @@ W zakładce **Zapisy jednorazowe** wiersze osób bez konta są żółte, a z kon
 
 ## Kolory godzin (to, co widzą wszyscy)
 
-Zielony: jest osoba z deklaracją. Żółty: tylko osoby bez konta. Pomarańczowy: nikogo,
+Zielony: jest osoba z kontem. Żółty: tylko osoby bez konta. Pomarańczowy: nikogo,
 stały uczestnik odwołał ten dzień. Czarny: nikogo, ktoś zrezygnował ze stałej godziny w ciągu
 ostatnich 28 dni. Czerwony: nikogo. Gdy pasuje i pomarańczowy, i czarny, wygrywa czarny.
 Pełny opis: [docs/04-techniczna.md](04-techniczna.md#konwencja-kolorów).

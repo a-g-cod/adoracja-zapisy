@@ -768,7 +768,7 @@ function renderSchedule() {
     const n = k => lv.filter(x => x === k).length;
     $("summary").innerHTML = `<span class="pill empty">${n("empty")} bez nikogo</span>` +
       (n("gone") ? `<span class="pill gone">${n("gone")} po rezygnacji</span>` : "") + (n("skip") ? `<span class="pill skip">${n("skip")} odwołane</span>` : "") +
-      `<span class="pill one">${n("one")} tylko bez konta</span><span class="pill ok">${n("ok")} z deklaracją</span>`;
+      `<span class="pill one">${n("one")} tylko bez konta</span><span class="pill ok">${n("ok")} z kontem</span>`;
   } else { // deklaracje stałe: tylko osoby z deklaracją, więc bez żółtego i pomarańczowego
     const lv = cols.flatMap(c => c.counts.map((_, h) => sLevel(c, h))), nG = lv.filter(x => x === "gone").length;
     $("summary").innerHTML = `<span class="pill empty">${empty - nG} bez nikogo</span>` + (nG ? `<span class="pill gone">${nG} po rezygnacji</span>` : "") +
@@ -1193,7 +1193,7 @@ const uLevel = (d, h) => (d.declared || d.counts)[h] > 0 ? "ok" : d.counts[h] > 
   : (d.withdrawn || [])[h] > 0 ? "gone" : (d.skipped || [])[h] > 0 ? "skip" : "empty";
 // deklaracje stałe: tylko zielony, czarny i czerwony
 const sLevel = (c, h) => c.counts[h] > 0 ? "ok" : (c.withdrawn || [])[h] > 0 ? "gone" : "empty";
-const LEGEND = { ok: ["k", "jest osoba z deklaracją"], one: ["g", "same osoby bez konta"],
+const LEGEND = { ok: ["k", "jest osoba z kontem"], one: ["g", "same osoby bez konta"],
   skip: ["s", "nikogo, stały uczestnik odwołał ten dzień"], gone: ["x", "nikogo, ktoś niedawno zrezygnował ze stałej godziny"], empty: ["", "nikt nie jest zapisany"] };
 const legendHtml = (kinds, okText) => kinds.map(k => `<span class="${LEGEND[k][0]}">${k === "ok" && okText ? okText : LEGEND[k][1]}</span>`).join("");
 const WHY = { empty: "Nikt nie jest zapisany", skip: "Stały uczestnik odwołał ten dzień, nikt go nie zastępuje", gone: "Ktoś niedawno zrezygnował ze stałej deklaracji w tej godzinie, nikt go nie zastępuje" };
@@ -1247,7 +1247,7 @@ function openUrgentCell(date, hour) {
   const lvl = uLevel(d, hour), decl = (d.declared || d.counts)[hour], all = d.counts[hour];
   const status = WHY[lvl] ? WHY[lvl] + "."
     : lvl === "one" ? `Zapisana ${people(all)} bez konta.`
-    : `Zapisane: ${people(all)}${decl < all ? `, w tym z deklaracją: ${decl}` : ""}.`;
+    : `Zapisane: ${people(all)}${decl < all ? `, w tym z kontem: ${decl}` : ""}.`;
   openDialog(`<div style="display:grid;gap:16px">
     <h2 id="dlg-title">${esc(dateLong(date))}, ${range(hour)}</h2>
     <p class="when">${esc(status)}</p>
