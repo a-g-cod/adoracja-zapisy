@@ -154,6 +154,9 @@ tbody th { color: var(--muted); font-weight: 500; text-align: right; padding-rig
 .dialog .when { font-size: 1.2rem; font-weight: 600; color: var(--accent); }
 label { display: grid; gap: 6px; font-weight: 500; }
 label small { color: var(--muted); font-weight: 400; font-size: .95rem; }
+.req { color: var(--empty); font-weight: 700; }
+.req-note { margin: 0; color: var(--muted); font-size: .95rem; }
+input::placeholder { color: var(--muted); opacity: .75; }
 input { font: inherit; padding: 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); }
 .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 .err { color: var(--empty); font-size: .95rem; }
@@ -492,6 +495,19 @@ const ERRORS = {
 const message = e => (e && e.detail) || (e && ERRORS[e.code]) || (e && /^push_failed:/.test(e.code) && `${ERRORS.push_failed} (szczegóły: ${e.code.slice(12)})`) || "Nie udało się. Sprawdź połączenie z internetem i spróbuj ponownie.";
 const normPhone = p => { let d = String(p || "").replace(/\D/g, ""); if (d.length === 11 && d.startsWith("48")) d = d.slice(2); return /^\d{9}$/.test(d) ? d : ""; };
 const fmtPhone = p => String(p).replace(/^(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3");
+// pole telefonu: podczas pisania spacje co 3 cyfry (+48 osobno); do bazy idą same cyfry (normPhone)
+const fmtTyping = v => {
+  let d = v.replace(/\D/g, ""), pre = ""; const plus = /^\s*\+/.test(v) || (d.length === 11 && d.startsWith("48")); d = d.slice(0, plus ? 11 : 9);
+  if (plus) { pre = "+" + d.slice(0, 2) + (d.length > 2 ? " " : ""); d = d.slice(2); }
+  return pre + (d.match(/\d{1,3}/g) || []).join(" ");
+};
+document.addEventListener("input", e => {
+  const t = e.target; if (!(t instanceof HTMLInputElement) || t.type !== "tel") return;
+  const pos = t.selectionStart ?? t.value.length, before = t.value.slice(0, pos).replace(/\D/g, "").length;
+  const v = fmtTyping(t.value); if (v === t.value) return; t.value = v;
+  let i = 0, n = 0; while (i < v.length && n < before) { if (/\d/.test(v[i])) n++; i++; }
+  try { t.setSelectionRange(i, i); } catch {}
+});
 
 // ---- Warstwa danych
 const live = !!CONFIG.sheetUrl;
@@ -858,8 +874,9 @@ function openSignup(ci, h) {
     } else {
       openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
         <h2 id="dlg-title">Zapis jednorazowy</h2><p class="when">${esc(when)}</p>
-        <label for="f-name">Imię i nazwisko<input id="f-name" autocomplete="name" required maxlength="80"></label>
-        <label for="f-phone">Telefon <small>(nieobowiązkowo, widzi go tylko koordynator)</small><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></label>
+        <p class="req-note"><span class="req" aria-hidden="true">*</span> pole obowiązkowe</p>
+        <label for="f-name"><span>Imię i nazwisko<span class="req" aria-hidden="true"> *</span></span><input id="f-name" autocomplete="name" placeholder="np. Jan Kowalski" required maxlength="80"></label>
+        <label for="f-phone">Telefon <small>(nieobowiązkowo, widzi go tylko koordynator)</small><input id="f-phone" type="tel" placeholder="np. 999 999 999" inputmode="tel" autocomplete="tel" maxlength="20"></label>
         <label for="f-pin">Wymyśl PIN (4 cyfry) <small>nieobowiązkowo: z PIN-em masz konto i sam odwołasz zapis</small><input id="f-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]*"></label>
         <p class="muted">Masz już konto? <button type="button" class="linkbtn" data-goto="login">Zaloguj się</button>.</p>
         ${statusLine}
@@ -883,7 +900,7 @@ function openSignup(ci, h) {
       runBusy(form, "Zapisywanie…", async () => {
         let created = false;
         if (body.newPin) { // zapis i konto w jednym kroku: najpierw konto, potem zapis przy koncie
-          const r = await apiPost({ action: "register", name: body.name, phone: body.phone, email: "", pin: body.newPin });
+          const r = await apiPost({ action: "register", name: body.name, phone: normPhone(body.phone), email: "", pin: body.newPin });
           setSession(r.token, r.user, r.mine);
           delete body.name; delete body.phone; delete body.newPin; body.token = r.token;
           renderWho(); created = true;
@@ -942,8 +959,9 @@ function renderAccount() {
         <section class="card" id="card-login">
           <h2>Zaloguj się</h2>
           <form id="login-form">
-            <label for="l-phone">Numer telefonu<input id="l-phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20"></label>
-            <label for="l-pin">PIN (4 cyfry)<input id="l-pin" type="password" inputmode="numeric" autocomplete="current-password" required maxlength="4" pattern="\\d{4}"></label>
+            <p class="req-note"><span class="req" aria-hidden="true">*</span> pole obowiązkowe</p>
+            <label for="l-phone"><span>Numer telefonu<span class="req" aria-hidden="true"> *</span></span><input id="l-phone" type="tel" placeholder="np. 999 999 999" inputmode="tel" autocomplete="tel" required maxlength="20"></label>
+            <label for="l-pin"><span>PIN (4 cyfry)<span class="req" aria-hidden="true"> *</span></span><input id="l-pin" type="password" inputmode="numeric" autocomplete="current-password" required maxlength="4" pattern="\\d{4}"></label>
             ${statusLine.replace("Trwa zapisywanie", "Trwa logowanie")}
             <button type="submit" class="btn go">Zaloguj się</button>
           </form>
@@ -951,11 +969,12 @@ function renderAccount() {
         <section class="card" id="card-register">
           <h2>Załóż konto</h2>
           <form id="register-form">
-            <label for="r-name">Imię i nazwisko<input id="r-name" autocomplete="name" required maxlength="80"></label>
-            <label for="r-phone">Numer telefonu<input id="r-phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20"></label>
-            <label for="r-email">E-mail <small>(nieobowiązkowo)</small><input id="r-email" type="email" autocomplete="email" maxlength="100"></label>
-            <label for="r-pin">Wymyśl PIN (4 cyfry)<input id="r-pin" type="password" inputmode="numeric" autocomplete="new-password" required maxlength="4" pattern="\\d{4}"></label>
-            <label for="r-pin2">Powtórz PIN<input id="r-pin2" type="password" inputmode="numeric" autocomplete="new-password" required maxlength="4" pattern="\\d{4}"></label>
+            <p class="req-note"><span class="req" aria-hidden="true">*</span> pole obowiązkowe</p>
+            <label for="r-name"><span>Imię i nazwisko<span class="req" aria-hidden="true"> *</span></span><input id="r-name" autocomplete="name" placeholder="np. Jan Kowalski" required maxlength="80"></label>
+            <label for="r-phone"><span>Numer telefonu<span class="req" aria-hidden="true"> *</span></span><input id="r-phone" type="tel" placeholder="np. 999 999 999" inputmode="tel" autocomplete="tel" required maxlength="20"></label>
+            <label for="r-email">E-mail <small>(nieobowiązkowo)</small><input id="r-email" type="email" placeholder="np. jan.kowalski@poczta.pl" autocomplete="email" maxlength="100"></label>
+            <label for="r-pin"><span>Wymyśl PIN (4 cyfry)<span class="req" aria-hidden="true"> *</span></span><input id="r-pin" type="password" inputmode="numeric" autocomplete="new-password" required maxlength="4" pattern="\\d{4}"></label>
+            <label for="r-pin2"><span>Powtórz PIN<span class="req" aria-hidden="true"> *</span></span><input id="r-pin2" type="password" inputmode="numeric" autocomplete="new-password" required maxlength="4" pattern="\\d{4}"></label>
             <p class="muted">Dane widzi tylko koordynator adoracji. Służą do kontaktu w sprawie Twoich godzin.</p>
             ${statusLine.replace("Trwa zapisywanie", "Trwa zakładanie konta")}
             <button type="submit" class="btn go">Załóż konto</button>
@@ -1277,9 +1296,10 @@ function openUrgent(kind, date, hour) {
     openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
       <h2 id="dlg-title">${title}</h2><p class="when">${esc(when)}</p>
       <p class="muted">Tu potrzebne jest konto, żeby koordynator wiedział, kto przyjdzie. Założysz je od razu, w tym oknie.</p>
-      <label for="g-name">Imię i nazwisko<input id="g-name" autocomplete="name" maxlength="80"></label>
-      <label for="g-phone">Numer telefonu <small>(widzi go tylko koordynator)</small><input id="g-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"></label>
-      <label for="g-pin">Wymyśl PIN (4 cyfry) <small>do logowania</small><input id="g-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]*"></label>
+      <p class="req-note"><span class="req" aria-hidden="true">*</span> pole obowiązkowe</p>
+      <label for="g-name"><span>Imię i nazwisko<span class="req" aria-hidden="true"> *</span></span><input id="g-name" autocomplete="name" placeholder="np. Jan Kowalski" maxlength="80"></label>
+      <label for="g-phone"><span>Numer telefonu<span class="req" aria-hidden="true"> *</span></span> <small>(widzi go tylko koordynator)</small><input id="g-phone" type="tel" placeholder="np. 999 999 999" inputmode="tel" autocomplete="tel" maxlength="20"></label>
+      <label for="g-pin"><span>Wymyśl PIN (4 cyfry)<span class="req" aria-hidden="true"> *</span></span> <small>do logowania</small><input id="g-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]*"></label>
       <p class="muted">Masz już konto? <button type="button" class="linkbtn" data-goto="login">Zaloguj się</button>.</p>
       ${statusLine}
       <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn go">${kind === "once" ? "Zapisz się" : "Zadeklaruj"}</button></div></div></form>`);
@@ -1290,7 +1310,7 @@ function openUrgent(kind, date, hour) {
       const bad = name.length < 3 ? "Wpisz imię i nazwisko." : !normPhone(phone) ? "Numer telefonu powinien mieć 9 cyfr." : !/^\d{4}$/.test(pin) ? "PIN musi mieć dokładnie 4 cyfry." : "";
       if (bad) { err.textContent = bad; err.hidden = false; return; }
       runBusy(form, "Zapisywanie…", async () => {
-        const r = await apiPost({ action: "register", name, phone, email: "", pin });
+        const r = await apiPost({ action: "register", name, phone: normPhone(phone), email: "", pin });
         setSession(r.token, r.user, r.mine); renderWho();
         const d = await apiPost(kind === "once" ? { action: "once", token: r.token, date, hour } : { action: "declare", token: r.token, day, hour });
         if (d.mine) state.mine = d.mine;
