@@ -1003,7 +1003,8 @@ function renderAccount() {
       <div class="row"><span class="muted">Nie możesz już przychodzić w tej godzinie?</span><button type="button" class="btn small gone" data-act="undeclare" data-id="${esc(s.id)}" data-label="${DAYS[s.day]}, ${range(s.hour)}">Zrezygnuj z deklaracji</button></div>
     </div>`).join("")
     : `<p class="muted">Nie masz jeszcze stałej godziny. <button type="button" class="linkbtn" data-mode="standing">Wybierz godzinę</button></p>`;
-  const once = m.once.length ? m.once.map(o => `
+  const onceL = m.once.filter(o => !isPast(o.date, o.hour + 1)); // godzina znika po jej zakończeniu
+  const once = onceL.length ? onceL.map(o => `
     <div class="item"><div class="row"><span><strong>${dateLong(o.date)}</strong>, ${range(o.hour)}</span>
       <button type="button" class="btn small red" data-act="cancelOnce" data-id="${esc(o.id)}">Odwołaj</button></div></div>`).join("")
     : `<p class="muted">Brak zaplanowanych zapisów jednorazowych. <button type="button" class="linkbtn" data-mode="once">Zapisz się na konkretny dzień</button></p>`;
