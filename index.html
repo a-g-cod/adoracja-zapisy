@@ -150,6 +150,22 @@ tbody th { color: var(--muted); font-weight: 500; text-align: right; padding-rig
 
 /* in-page dialog */
 .overlay { position: fixed; inset: 0; background: rgb(10 14 30 / .55); display: grid; place-items: center; padding: 16px; z-index: 20; }
+/* okno dialogowe przewija się w środku, a przyciski zawsze widać na dole */
+.dialog { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+.dlg-grid { display: grid; gap: 16px; }
+.dialog .actions { position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 12px 24px 24px; background: var(--surface); border-top: 1px solid var(--line); }
+.lbl small { display: inline; }
+@media (max-width: 600px) {
+  .overlay { padding: 10px; }
+  .dialog { padding: 16px; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); }
+  .dlg-grid { gap: 10px; }
+  .dialog h2 { font-size: 1.2rem; margin: 0; }
+  .dialog .when { font-size: 1.05rem; margin: 0; }
+  .dialog label { gap: 4px; }
+  .dialog input { padding: 10px 12px; }
+  .dialog .actions { bottom: -16px; margin: 0 -16px -16px; padding: 10px 16px 16px; flex-wrap: nowrap; }
+  .dialog .actions .btn { flex: 1; }
+}
 .dialog { background: var(--surface); color: var(--ink); border-radius: 16px; padding: 24px; width: min(440px, 100%); display: grid; gap: 16px; }
 .dialog .when { font-size: 1.2rem; font-weight: 600; color: var(--accent); }
 label { display: grid; gap: 6px; font-weight: 500; }
@@ -827,8 +843,11 @@ function openDialog(html) {
   if ($("overlay").hidden && !navState().dlg) histSet({ mode: state.mode, dlg: true }, true);
   $("dialog").innerHTML = html;
   $("overlay").hidden = false;
-  const f = $("dialog").querySelector("input:not([type=hidden]), button[type=submit], .btn");
-  if (f) f.focus();
+  $("dialog").scrollTop = 0;
+  // na telefonie nie ustawiamy kursora w polu, bo klawiatura zasłoniłaby pół okna i przycisk zapisu
+  const touch = matchMedia("(pointer: coarse)").matches;
+  const f = $("dialog").querySelector(touch ? "#dlg-title, .btn" : "input:not([type=hidden]), button[type=submit], .btn");
+  if (f) { if (f.id === "dlg-title") f.tabIndex = -1; f.focus({ preventScroll: true }); }
 }
 function hideDialog(keepPending) { $("overlay").hidden = true; $("dialog").innerHTML = ""; if (!keepPending) state.pending = null; }
 function closeDialog(keepPending) { if (busy) return; hideDialog(keepPending); if (navState().dlg) { try { history.back(); } catch {} } }
@@ -864,7 +883,7 @@ function openSignup(ci, h) {
   if (state.mode === "once") {
     const when = `${c.long}, ${range(h)}`;
     if (state.session) {
-      openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
+      openDialog(`<form id="dlg-form"><div class="dlg-grid">
         <h2 id="dlg-title">Zapis jednorazowy</h2><p class="when">${esc(when)}</p>
         <p>${myStanding(c.date, h)
           ? "To Twoja stała godzina, którą na ten dzień odwołałeś. Zapis przywróci ten termin."
@@ -872,12 +891,12 @@ function openSignup(ci, h) {
         ${statusLine}
         <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn go">Zapisz się</button></div></div></form>`);
     } else {
-      openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
+      openDialog(`<form id="dlg-form"><div class="dlg-grid">
         <h2 id="dlg-title">Zapis jednorazowy</h2><p class="when">${esc(when)}</p>
         <p class="req-note"><span class="req" aria-hidden="true">*</span> pole obowiązkowe</p>
         <label for="f-name"><span>Imię i nazwisko<span class="req" aria-hidden="true"> *</span></span><input id="f-name" autocomplete="name" placeholder="np. Jan Kowalski" required maxlength="80"></label>
-        <label for="f-phone">Telefon <small>(nieobowiązkowo, widzi go tylko koordynator)</small><input id="f-phone" type="tel" placeholder="np. 999 999 999" inputmode="tel" autocomplete="tel" maxlength="20"></label>
-        <label for="f-pin">Wymyśl PIN (4 cyfry) <small>nieobowiązkowo: z PIN-em masz konto i sam odwołasz zapis</small><input id="f-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]*"></label>
+        <label for="f-phone"><span class="lbl">Telefon <small>(nieobowiązkowo)</small></span><input id="f-phone" type="tel" placeholder="np. 999 999 999" inputmode="tel" autocomplete="tel" maxlength="20"></label>
+        <label for="f-pin"><span class="lbl">Wymyśl PIN, 4 cyfry <small>(nieobowiązkowo; z PIN-em masz konto i sam odwołasz zapis)</small></span><input id="f-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]*"></label>
         <p class="muted">Masz już konto? <button type="button" class="linkbtn" data-goto="login">Zaloguj się</button>.</p>
         ${statusLine}
         <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn guest">Zapisz się</button></div></div></form>`);
@@ -918,13 +937,13 @@ function openSignup(ci, h) {
     const when = `${DAYS[c.day]}, ${range(h)} (co tydzień)`;
     state.pending = { mode: "standing", day: c.day, hour: h };
     if (!state.session) {
-      openDialog(`<div style="display:grid;gap:16px">
+      openDialog(`<div class="dlg-grid">
         <h2 id="dlg-title">Deklaracja stała</h2><p class="when">${esc(when)}</p>
         <p>Deklaracja stała wymaga konta, żeby można ją było później zmienić lub odwołać. Zakładasz je raz: imię i nazwisko, numer telefonu i 4-cyfrowy PIN.</p>
         <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="button" class="btn ghost go" data-goto="login">Mam konto</button><button type="button" class="btn go" data-goto="register">Załóż konto</button></div></div>`);
       return;
     }
-    openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
+    openDialog(`<form id="dlg-form"><div class="dlg-grid">
       <h2 id="dlg-title">Deklaracja stała</h2><p class="when">${esc(when)}</p>
       <p>Deklarujesz się jako <strong>${esc(state.session.user.name)}</strong>. Pojedyncze dni możesz odwołać w zakładce „Moje konto”.</p>
       ${statusLine}
@@ -1174,7 +1193,7 @@ function confirmAction(b) {
       .catch(e => { busy = false; b.disabled = false; b.classList.remove("is-busy"); b.innerHTML = old; toast(message(e)); if (e.code === "auth") logout(true); });
     return;
   }
-  openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
+  openDialog(`<form id="dlg-form"><div class="dlg-grid">
     <h2 id="dlg-title">${esc(cfg.title)}</h2><p class="when">${esc(cfg.text)}</p>${statusLine}
     <div class="actions"><button type="button" class="btn ghost" data-close>Nie, wróć</button><button type="submit" class="btn${cfg.tone ? " " + cfg.tone : ""}">${esc(cfg.ok)}</button></div></div></form>`);
   $("dlg-form").addEventListener("submit", e => { e.preventDefault(); doAction(cfg, e.target); });
@@ -1276,7 +1295,7 @@ function openUrgentCell(date, hour) {
   const status = WHY[lvl] ? WHY[lvl] + "."
     : lvl === "one" ? `Zapisana ${people(all)} bez konta.`
     : `Zapisane: ${people(all)}${decl < all ? `, w tym z kontem: ${decl}` : ""}.`;
-  openDialog(`<div style="display:grid;gap:16px">
+  openDialog(`<div class="dlg-grid">
     <h2 id="dlg-title">${esc(dateLong(date))}, ${range(hour)}</h2>
     <p class="when">${esc(status)}</p>
     <div class="btns" style="display:grid;gap:10px">
@@ -1293,13 +1312,13 @@ function openUrgent(kind, date, hour) {
   if (!state.session) {
     // gość: konto zakładane w tym samym oknie (imię, telefon, PIN), potem od razu zapis
     state.pending = { mode: "urgent", kind, date, hour };
-    openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
+    openDialog(`<form id="dlg-form"><div class="dlg-grid">
       <h2 id="dlg-title">${title}</h2><p class="when">${esc(when)}</p>
       <p class="muted">Tu potrzebne jest konto, żeby koordynator wiedział, kto przyjdzie. Założysz je od razu, w tym oknie.</p>
       <p class="req-note"><span class="req" aria-hidden="true">*</span> pole obowiązkowe</p>
       <label for="g-name"><span>Imię i nazwisko<span class="req" aria-hidden="true"> *</span></span><input id="g-name" autocomplete="name" placeholder="np. Jan Kowalski" maxlength="80"></label>
-      <label for="g-phone"><span>Numer telefonu<span class="req" aria-hidden="true"> *</span></span> <small>(widzi go tylko koordynator)</small><input id="g-phone" type="tel" placeholder="np. 999 999 999" inputmode="tel" autocomplete="tel" maxlength="20"></label>
-      <label for="g-pin"><span>Wymyśl PIN (4 cyfry)<span class="req" aria-hidden="true"> *</span></span> <small>do logowania</small><input id="g-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]*"></label>
+      <label for="g-phone"><span>Numer telefonu<span class="req" aria-hidden="true"> *</span></span><input id="g-phone" type="tel" placeholder="np. 999 999 999" inputmode="tel" autocomplete="tel" maxlength="20"></label>
+      <label for="g-pin"><span class="lbl">Wymyśl PIN, 4 cyfry<span class="req" aria-hidden="true"> *</span> <small>(do logowania)</small></span><input id="g-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]*"></label>
       <p class="muted">Masz już konto? <button type="button" class="linkbtn" data-goto="login">Zaloguj się</button>.</p>
       ${statusLine}
       <div class="actions"><button type="button" class="btn ghost" data-close>Anuluj</button><button type="submit" class="btn go">${kind === "once" ? "Zapisz się" : "Zadeklaruj"}</button></div></div></form>`);
@@ -1321,7 +1340,7 @@ function openUrgent(kind, date, hour) {
     });
     return;
   }
-  openDialog(`<form id="dlg-form"><div style="display:grid;gap:16px">
+  openDialog(`<form id="dlg-form"><div class="dlg-grid">
     <h2 id="dlg-title">${title}</h2><p class="when">${esc(when)}</p>
     <p>${kind === "once" ? `Zapisujesz się jako <strong>${esc(state.session.user.name)}</strong> na ten jeden dzień.` : `Deklarujesz się jako <strong>${esc(state.session.user.name)}</strong>. Będziesz przychodzić w każdy ${esc(DAYS[day].toLowerCase())} o tej godzinie. Pojedyncze dni możesz odwołać w „Moje konto”.`}</p>
     ${statusLine}
@@ -1503,7 +1522,7 @@ function downloadIcs(date, hour, series) {
 }
 // okno potwierdzenia po zapisie bez konta: zostaje, dopóki osoba go nie zamknie
 function showGuestConfirm(date, hour) {
-  $("dialog").innerHTML = `<div style="display:grid;gap:16px">
+  $("dialog").innerHTML = `<div class="dlg-grid">
     <h2 id="dlg-title">Zapisano. Dziękujemy!</h2>
     <p class="confirm-when">${esc(dateLong(date))}<br>${range(hour)}</p>
     <p>Ten termin zapamiętaliśmy na tym urządzeniu: zobaczysz go na górze strony w belce „Moje zapisy”. Możesz też dodać go do kalendarza na urządzeniu (z przypomnieniem godzinę wcześniej) albo zrobić zrzut ekranu.</p>
