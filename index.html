@@ -986,7 +986,7 @@ function renderAccount() {
           <form id="login-form">
             <p class="req-note"><span class="req" aria-hidden="true">*</span> pole obowiązkowe</p>
             <label for="l-phone"><span>Numer telefonu<span class="req" aria-hidden="true"> *</span></span><input id="l-phone" type="tel" placeholder="np. 999 999 999" inputmode="tel" autocomplete="tel" required maxlength="20"></label>
-            <label for="l-pin"><span>PIN, 4 cyfry<span class="req" aria-hidden="true"> *</span></span><input id="l-pin" type="password" placeholder="np. 1234" inputmode="numeric" autocomplete="current-password" required maxlength="4" pattern="\\d{4}"></label>
+            <label for="l-pin"><span>PIN, 4 cyfry<span class="req" aria-hidden="true"> *</span></span><input id="l-pin" type="password" inputmode="numeric" autocomplete="current-password" required maxlength="4" pattern="\\d{4}"></label>
             ${statusLine.replace("Trwa zapisywanie", "Trwa logowanie")}
             <button type="submit" class="btn go">Zaloguj się</button>
           </form>
@@ -997,7 +997,7 @@ function renderAccount() {
             <p class="req-note"><span class="req" aria-hidden="true">*</span> pole obowiązkowe</p>
             <label for="r-name"><span>Imię i nazwisko<span class="req" aria-hidden="true"> *</span></span><input id="r-name" autocomplete="name" placeholder="np. Jan Kowalski" required maxlength="80"></label>
             <label for="r-phone"><span>Numer telefonu<span class="req" aria-hidden="true"> *</span></span><input id="r-phone" type="tel" placeholder="np. 999 999 999" inputmode="tel" autocomplete="tel" required maxlength="20"></label>
-            <label for="r-pin"><span>Wymyśl PIN, 4 cyfry<span class="req" aria-hidden="true"> *</span></span><input id="r-pin" type="password" placeholder="np. 1234" inputmode="numeric" autocomplete="new-password" required maxlength="4" pattern="\\d{4}"></label>
+            <label for="r-pin"><span>Wymyśl PIN, 4 cyfry<span class="req" aria-hidden="true"> *</span></span><input id="r-pin" type="password" inputmode="numeric" autocomplete="new-password" required maxlength="4" pattern="\\d{4}"></label>
             <label for="r-pin2"><span>Powtórz PIN<span class="req" aria-hidden="true"> *</span></span><input id="r-pin2" type="password" inputmode="numeric" autocomplete="new-password" required maxlength="4" pattern="\\d{4}"></label>
             <p class="muted">Dane widzi tylko koordynator adoracji. Służą do kontaktu w sprawie Twoich godzin.</p>
             ${statusLine.replace("Trwa zapisywanie", "Trwa zakładanie konta")}
