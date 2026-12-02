@@ -77,7 +77,7 @@ Dopóki zapis nie jest w koncie, nie odwołasz go sam. W razie potrzeby skontakt
 
 Konto jest potrzebne do deklaracji stałej, do pilnych deklaracji i do samodzielnego odwoływania.
 
-- **Załóż konto**: imię i nazwisko, numer telefonu (9 cyfr), e-mail (nieobowiązkowo), 4-cyfrowy PIN wpisany dwa razy.
+- **Załóż konto**: imię i nazwisko, numer telefonu (9 cyfr, spacje dodają się same), 4-cyfrowy PIN wpisany dwa razy.
 - **Zaloguj się**: numer telefonu i PIN. Telefon pamięta zalogowanie.
 - Po 5 błędnych próbach logowanie na ten numer jest zablokowane na 15 minut.
 - Zapomniany PIN albo zmiana danych: skontaktuj się z koordynatorem.

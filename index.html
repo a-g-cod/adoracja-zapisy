@@ -371,6 +371,12 @@ label.check input { width: 26px; height: 26px; margin: 2px 0 0; flex: none; acce
   .bar-body .tile-body { padding: 0 8px 12px; }
   .bar-body .tile-week .tile-body, #u-week-tile .tile-body { padding: 0 4px 10px; }
   .bar-body .card { padding: 14px; }
+  #card-login, #card-register { gap: 8px; }
+  #card-login h2, #card-register h2 { font-size: 1.2rem; margin: 0; }
+  .card form { gap: 10px; }
+  .card form label { gap: 4px; }
+  .card form input { padding: 10px 12px; }
+  .card form .muted { margin: 0; font-size: .95rem; }
   .weeknav .btn { padding: 10px; font-size: .95rem; }
 }
 @media print {
@@ -973,14 +979,14 @@ function renderAccount() {
     const p = state.pending;
     const pendingNote = p ? `<p class="notice">Po zalogowaniu wrócisz do zapisu: <strong>${esc((p.mode === "standing" || p.kind === "standing") ? `${DAYS[p.mode === "standing" ? p.day : dowOf(p.date)]}, ${range(p.hour)} (co tydzień)` : `${dateLong(p.date)}, ${range(p.hour)}`)}</strong>.</p>` : "";
     v.innerHTML = `${pendingNote}
-      <p class="mode-lead">Konto pozwala zadeklarować stałą godzinę, zapisywać się jednorazowo i samemu odwoływać terminy. Logujesz się numerem telefonu i 4-cyfrowym PIN-em.</p>
+      <p class="mode-lead">Z kontem zadeklarujesz stałą godzinę, zapiszesz się jednorazowo i sam odwołasz termin. Logowanie: numer telefonu i PIN.</p>
       <div class="cards">
         <section class="card" id="card-login">
           <h2>Zaloguj się</h2>
           <form id="login-form">
             <p class="req-note"><span class="req" aria-hidden="true">*</span> pole obowiązkowe</p>
             <label for="l-phone"><span>Numer telefonu<span class="req" aria-hidden="true"> *</span></span><input id="l-phone" type="tel" placeholder="np. 999 999 999" inputmode="tel" autocomplete="tel" required maxlength="20"></label>
-            <label for="l-pin"><span>PIN (4 cyfry)<span class="req" aria-hidden="true"> *</span></span><input id="l-pin" type="password" inputmode="numeric" autocomplete="current-password" required maxlength="4" pattern="\\d{4}"></label>
+            <label for="l-pin"><span>PIN, 4 cyfry<span class="req" aria-hidden="true"> *</span></span><input id="l-pin" type="password" placeholder="np. 1234" inputmode="numeric" autocomplete="current-password" required maxlength="4" pattern="\\d{4}"></label>
             ${statusLine.replace("Trwa zapisywanie", "Trwa logowanie")}
             <button type="submit" class="btn go">Zaloguj się</button>
           </form>
@@ -991,8 +997,7 @@ function renderAccount() {
             <p class="req-note"><span class="req" aria-hidden="true">*</span> pole obowiązkowe</p>
             <label for="r-name"><span>Imię i nazwisko<span class="req" aria-hidden="true"> *</span></span><input id="r-name" autocomplete="name" placeholder="np. Jan Kowalski" required maxlength="80"></label>
             <label for="r-phone"><span>Numer telefonu<span class="req" aria-hidden="true"> *</span></span><input id="r-phone" type="tel" placeholder="np. 999 999 999" inputmode="tel" autocomplete="tel" required maxlength="20"></label>
-            <label for="r-email">E-mail <small>(nieobowiązkowo)</small><input id="r-email" type="email" placeholder="np. jan.kowalski@poczta.pl" autocomplete="email" maxlength="100"></label>
-            <label for="r-pin"><span>Wymyśl PIN (4 cyfry)<span class="req" aria-hidden="true"> *</span></span><input id="r-pin" type="password" inputmode="numeric" autocomplete="new-password" required maxlength="4" pattern="\\d{4}"></label>
+            <label for="r-pin"><span>Wymyśl PIN, 4 cyfry<span class="req" aria-hidden="true"> *</span></span><input id="r-pin" type="password" placeholder="np. 1234" inputmode="numeric" autocomplete="new-password" required maxlength="4" pattern="\\d{4}"></label>
             <label for="r-pin2"><span>Powtórz PIN<span class="req" aria-hidden="true"> *</span></span><input id="r-pin2" type="password" inputmode="numeric" autocomplete="new-password" required maxlength="4" pattern="\\d{4}"></label>
             <p class="muted">Dane widzi tylko koordynator adoracji. Służą do kontaktu w sprawie Twoich godzin.</p>
             ${statusLine.replace("Trwa zapisywanie", "Trwa zakładanie konta")}
@@ -1013,10 +1018,9 @@ function renderAccount() {
     $("register-form").addEventListener("submit", e => {
       e.preventDefault();
       const form = e.target, err = form.querySelector(".err");
-      const name = $("r-name").value.trim(), phone = normPhone($("r-phone").value), email = $("r-email").value.trim();
+      const name = $("r-name").value.trim(), phone = normPhone($("r-phone").value), email = "";
       const pin = $("r-pin").value.trim(), pin2 = $("r-pin2").value.trim();
       const bad = name.length < 3 ? "Wpisz imię i nazwisko." : !phone ? "Numer telefonu powinien mieć 9 cyfr." :
-        (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ? "Sprawdź adres e-mail albo zostaw to pole puste." :
         !/^\d{4}$/.test(pin) ? "PIN musi mieć dokładnie 4 cyfry." : pin !== pin2 ? "Podane PIN-y różnią się. Wpisz je ponownie." : "";
       if (bad) { err.textContent = bad; err.hidden = false; return; }
       runBusy(form, "Zakładanie konta…", async () => {
@@ -1024,7 +1028,7 @@ function renderAccount() {
         setSession(d.token, d.user, d.mine); afterLogin("Konto założone. Zapamiętaj swój PIN.");
       });
     });
-    setTimeout(() => { const el = $(focusId); if (el) { el.scrollIntoView({ block: "center" }); el.focus(); } }, 0);
+    setTimeout(() => { const el = $(focusId); if (el) { el.scrollIntoView({ block: "center" }); if (!matchMedia("(pointer: coarse)").matches) el.focus(); } }, 0); // na telefonie bez automatycznej klawiatury
     return;
   }
   const u = state.session.user, m = state.mine;
