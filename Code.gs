@@ -194,7 +194,7 @@ function handle_(fn) {
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (p.view === 'ics') return calendar_(p.k);
+  if (p.view === 'ics') return p.k === 'pilne' ? urgentCalendar_() : calendar_(p.k);
   return handle_(() => {
     if (p.view === 'week') {
       const start = isDate_(p.start) && p.start >= today_() ? p.start : today_();
@@ -641,6 +641,37 @@ function calendar_(key) {
     });
     m.once.forEach(x => ev('jedn-' + x.id, x.date, x.hour, [], 'Mój zapis jednorazowy na adorację.'));
   }
+  L.push('END:VCALENDAR');
+  return ContentService.createTextOutput(L.join('\r\n') + '\r\n').setMimeType(ContentService.MimeType.ICAL);
+}
+
+// publiczny kalendarz pilnych godzin (?view=ics&k=pilne): godziny w najbliższych 7 dniach bez nikogo z kontem,
+// jak w zakładce „Pilne godziny adoracji”; kolejne puste godziny łączymy w jeden blok; bez żadnych danych osobowych
+const APP_URL = 'https://a-g-cod.github.io/adoracja-zapisy/';
+function urgentCalendar_() {
+  const loc = (d, h) => d.replace(/-/g, '') + 'T' + ('0' + h).slice(-2) + '0000';
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Adoracja Bochnia//PL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'X-WR-CALNAME:Adoracja – pilne godziny', 'X-WR-TIMEZONE:Europe/Warsaw', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H',
+    'BEGIN:VTIMEZONE', 'TZID:Europe/Warsaw',
+    'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT',
+    'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD',
+    'END:VTIMEZONE'];
+  const today = today_(), nh = nowHour_();
+  week_(today).forEach(d => {
+    let h = 0;
+    while (h < 24) {
+      if (d.declared[h] > 0 || (d.date === today && h < nh)) { h++; continue; }
+      const from = h; while (h < 24 && d.declared[h] === 0) h++;
+      const n = h - from, end = h === 24 ? addDays_(d.date, 1) : d.date;
+      L.push('BEGIN:VEVENT', 'UID:pilne-' + d.date + '-' + from + '-' + n + '@adoracja-bochnia', 'DTSTAMP:' + stamp,
+        'DTSTART;TZID=Europe/Warsaw:' + loc(d.date, from), 'DTEND;TZID=Europe/Warsaw:' + loc(end, h % 24),
+        'SUMMARY:Pilne: brak osoby na adoracji' + (n > 1 ? ' (' + n + ' godz.)' : ''),
+        'LOCATION:Kaplica Matki Bożej Różańcowej\\, Parafia św. Mikołaja\\, Bochnia',
+        'DESCRIPTION:Nikt z kontem nie jest zapisany na ' + (n > 1 ? 'te godziny' : 'tę godzinę') + '. Możesz się zapisać: ' + APP_URL + '#pilne',
+        'URL:' + APP_URL + '#pilne', 'TRANSP:TRANSPARENT', 'END:VEVENT');
+    }
+  });
   L.push('END:VCALENDAR');
   return ContentService.createTextOutput(L.join('\r\n') + '\r\n').setMimeType(ContentService.MimeType.ICAL);
 }
