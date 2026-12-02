@@ -112,13 +112,6 @@ Aplikacja nie ma dostępu do Twojego kalendarza i nie widzi innych wydarzeń. Se
 - **Android (Kalendarz Google):** w telefonie nie da się dodać kalendarza z adresu. Skopiuj adres, na komputerze otwórz calendar.google.com, przy „Inne kalendarze” kliknij **+** → **Z adresu URL**, wklej adres. Potem w aplikacji w telefonie: ☰ → Ustawienia → Adoracja → **Synchronizuj**.
 - **Komputer:** przyciski **Dodaj do Kalendarza Google** oraz **Dodaj do Outlooka lub kalendarza Apple**.
 
-### Kalendarz pilnych godzin
-
-W **Pilnych godzinach adoracji** jest kafelek **Pilne godziny w Twoim kalendarzu** (także bez konta). Dodaje on osobny kalendarz
-„Adoracja – pilne godziny” z godzinami najbliższego tygodnia, w których nie ma nikogo z kontem (kolejne puste godziny są jednym wydarzeniem).
-Gdy ktoś się zapisze, wydarzenie znika przy następnym odświeżeniu kalendarza (Kalendarz Google: co kilka godzin), więc aktualny stan jest zawsze w aplikacji.
-Kalendarz nie zawiera żadnych danych osobowych. Dodaje się go tak samo jak kalendarz konta.
-
 ## Zapis jednorazowy z kontem
 
 Po zalogowaniu belka **Adoracja jednorazowa** jest zielona. Można zapisać się do 8 tygodni do przodu

@@ -1057,7 +1057,7 @@ function renderAccount() {
       ${guestList().length ? `<section class="card guest-mine"><h2>Zapisy z tego urządzenia bez konta</h2><p class="muted">Zrobione na tym urządzeniu bez logowania. Po przeniesieniu do konta możesz je sam odwołać i widzisz je na każdym urządzeniu.</p>${guestRows(guestList())}<button type="button" class="btn go" data-claim>Przenieś do mojego konta</button></section>` : ""}
       <section class="card" id="card-cal"><h2>Subskrybuj w kalendarzu</h2>
         <p class="muted">Twoje godziny adoracji same pojawią się w kalendarzu i same znikną po odwołaniu (z opóźnieniem do kilku godzin). Aplikacja nie ma dostępu do Twojego kalendarza: to kalendarz pobiera z niej tylko dni i godziny Twojej adoracji.</p>
-        <div id="cal-box" class="cal-box"><button type="button" class="btn go" data-cal>Subskrybuj w kalendarzu</button></div></section>
+        <div id="cal-box"><button type="button" class="btn go" data-cal>Subskrybuj w kalendarzu</button></div></section>
       <section class="card" id="card-push"><h2>Powiadomienia na telefonie</h2><div id="push-box"><p class="loading">Sprawdzam…</p></div></section>
       <section class="card"><h2>Moje dane</h2>
         <p><strong>${esc(u.name)}</strong><br><span class="muted">tel. ${esc(fmtPhone(u.phone))}${u.email ? `<br>${esc(u.email)}` : ""}</span></p>
@@ -1287,11 +1287,6 @@ function renderUrgent() {
       <summary><span class="tile-title">Harmonogram</span></summary>
       <div class="tile-body"><p class="lead">Liczba osób na każdą godzinę w najbliższych 7 dniach. Kolor jak na liście. Stuknij pole, aby się zapisać.</p>
         <div class="week"><table>${table}</table></div></div>
-    </details>
-    <details class="tile" id="u-cal-tile">
-      <summary><span class="tile-title">Pilne godziny w Twoim kalendarzu</span></summary>
-      <div class="tile-body"><p class="muted">Godziny, w których brakuje osób w najbliższym tygodniu, same pojawią się w Twoim kalendarzu i same znikną, gdy ktoś się zapisze. Kalendarz odświeża się co kilka godzin, więc najświeższy stan jest zawsze tutaj. Bez konta i bez dostępu do Twojego kalendarza.</p>
-        <div class="cal-box"><button type="button" class="btn go" data-cal="pilne">Subskrybuj pilne godziny</button></div></div>
     </details>`;
   $("u-free-tile").addEventListener("toggle", e => setTileOpen("adoracja.uFreeOpen", e.target.open));
   $("u-week-tile").addEventListener("toggle", e => setTileOpen("adoracja.uWeekOpen", e.target.open));
@@ -1480,24 +1475,22 @@ function warsawUtc(date, h) {
 }
 // subskrypcja kalendarza: prywatny adres (tylko dni i godziny adoracji tej osoby)
 async function showCal(btn) {
-  // data-cal="" → mój kalendarz (klucz konta), data-cal="pilne" → publiczny kalendarz pilnych godzin
-  const kind = btn.dataset.cal || "", box = btn.closest(".cal-box"); btn.disabled = true;
+  const box = $("cal-box"); btn.disabled = true;
   try {
-    const key = kind === "pilne" ? "pilne" : (await apiPost({ action: "calKey", token: state.session.token })).key;
-    const url = (CONFIG.sheetUrl || "https://script.google.com/macros/s/…/exec") + "?view=ics&k=" + encodeURIComponent(key);
-    const calName = kind === "pilne" ? "Adoracja – pilne godziny" : "Adoracja", inId = kind ? "cal-url-" + kind : "cal-url";
+    const d = await apiPost({ action: "calKey", token: state.session.token });
+    const url = (CONFIG.sheetUrl || "https://script.google.com/macros/s/…/exec") + "?view=ics&k=" + encodeURIComponent(d.key);
     const webcal = url.replace(/^https:/, "webcal:");
     // telefon z Androidem nie obsługuje linków webcal, a Kalendarz Google na telefonie nie dodaje kalendarzy z adresu:
     // tam pokazujemy adres do skopiowania i krótką instrukcję (dodanie na komputerze, potem synchronizacja w telefonie)
     const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
-    const copy = `<label for="${inId}" class="muted">${kind ? "Adres kalendarza:" : "Twój adres kalendarza:"}
-        <input id="${inId}" readonly value="${esc(url)}"></label>
+    const copy = `<label for="cal-url" class="muted">Twój adres kalendarza:
+        <input id="cal-url" readonly value="${esc(url)}"></label>
       <button type="button" class="btn go" data-cal-copy>Kopiuj adres</button>`;
     const google = `<ol class="muted" style="margin:0;padding-left:1.2em">
         <li>Skopiuj adres przyciskiem powyżej.</li>
         <li>Na komputerze otwórz <strong>calendar.google.com</strong>, po lewej przy „Inne kalendarze” kliknij <strong>+</strong> i wybierz <strong>„Z adresu URL”</strong>.</li>
         <li>Wklej adres i kliknij „Dodaj kalendarz”.</li>
-        <li>W telefonie w aplikacji Kalendarz Google: ☰ → Ustawienia → ${calName} → włącz <strong>Synchronizuj</strong>.</li></ol>`;
+        <li>W telefonie w aplikacji Kalendarz Google: ☰ → Ustawienia → Adoracja → włącz <strong>Synchronizuj</strong>.</li></ol>`;
     box.innerHTML = `<div style="display:grid;gap:10px">
       ${CONFIG.sheetUrl ? "" : '<p class="muted">W wersji demonstracyjnej adres nie działa.</p>'}
       ${ios ? `<a class="btn go" style="text-decoration:none" href="${esc(webcal)}">Dodaj do kalendarza w iPhonie</a>${copy}`
@@ -1547,7 +1540,7 @@ document.addEventListener("click", e => {
   if (t.closest("#menu-btn")) { setMenu($("menu").hidden); return; }
   const ics = t.closest("[data-ics]"); if (ics) { const [d, h] = ics.dataset.ics.split("|"); downloadIcs(d, +h); return; }
   const cal = t.closest("[data-cal]"); if (cal) { showCal(cal); return; }
-  if (t.closest("[data-cal-copy]")) { const i = t.closest(".cal-box").querySelector("input"); i.select(); const done = () => toast("Adres skopiowany.");
+  if (t.closest("[data-cal-copy]")) { const i = $("cal-url"); i.select(); const done = () => toast("Adres skopiowany.");
     try { navigator.clipboard.writeText(i.value).then(done, () => { document.execCommand("copy"); done(); }); } catch { document.execCommand("copy"); done(); } return; }
   const cl = t.closest("[data-claim]"); if (cl) { claimGuest(cl); return; }
   if (t.closest("#menu-logout")) { e.preventDefault(); setMenu(false); if (!busy) logout(); return; }
