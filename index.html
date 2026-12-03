@@ -265,6 +265,8 @@ footer { color: var(--muted); font-size: 1rem; }
 .urow { border: 1px solid var(--line); border-left: 6px solid var(--empty); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 8px; }
 .urow.guest { border-left-color: var(--one); background: var(--one-bg); }
 .urow.guest .why { color: var(--ink); }
+.urow.focus { outline: 3px solid var(--accent); outline-offset: 2px; animation: urow-flash 1.2s ease-in-out 2; }
+@keyframes urow-flash { 50% { outline-color: transparent; } }
 .urow.skip { border-left-color: var(--skip); background: var(--skip-bg); }
 .urow.gone { border-left-color: var(--gone-line); }
 .urow.skip .why, .urow.gone .why { color: var(--ink); }
@@ -1256,6 +1258,8 @@ function renderUrgent() {
   // pasek dni jak w zapisie jednorazowym; domyślnie pierwszy dzień z brakami
   const days = urgentData ? urgentData.days : [];
   const gapsOn = date => gaps.filter(g => g.date === date);
+  // przyszliśmy z powiadomienia o konkretnej godzinie: pokaż jej dzień, a po narysowaniu przewiń do niej
+  const focus = urgentData && state.uFocus; if (focus) { state.uFocus = null; state.uHi = focus.date + "|" + focus.hour; const i = days.findIndex(d => d.date === focus.date); if (i >= 0) state.uSel = i; }
   if (state.uSel == null || state.uSel >= days.length) state.uSel = Math.max(0, days.findIndex(d => gapsOn(d.date).length));
   const selDay = days[state.uSel];
   const tabs = days.map((d, i) => `<button class="tab" role="tab" aria-selected="${i === state.uSel}" aria-label="${esc(dateLong(d.date))}" data-u-day="${i}">${SHORT[d.dow]}<small>${dateShort(d.date)}</small>${gapsOn(d.date).length ? '<span class="dot" aria-hidden="true"></span>' : ""}</button>`).join("");
@@ -1264,7 +1268,7 @@ function renderUrgent() {
     <div class="tabs" role="tablist">${tabs}</div>
     <p class="lead" style="font-weight:600;color:var(--ink)">${esc(dateLong(selDay.date))}${selDay.date === today() ? " (dziś)" : ""}${dayGaps.length ? ` · ${dayGaps.length} ${dayGaps.length === 1 ? "brak" : dayGaps.length % 10 >= 2 && dayGaps.length % 10 <= 4 && (dayGaps.length % 100 < 12 || dayGaps.length % 100 > 14) ? "braki" : "braków"}` : ""}</p>
     ${!dayGaps.length ? '<p class="notice">W tym dniu wszystkie godziny są obsadzone. Dziękujemy!</p>' : `<div class="ulist">${dayGaps.map(g => `
-        <div class="urow ${g.level === "one" ? "guest" : g.level}">
+        <div class="urow ${g.level === "one" ? "guest" : g.level}${state.uHi === g.date + "|" + g.hour ? " focus" : ""}">
           <div class="top"><span class="time">${range(g.hour)}</span><span class="why">${g.level === "one"
             ? `Zapisana ${people(g.guests)} bez konta` : WHY[g.level]}</span></div>
           <div class="btns">
@@ -1289,6 +1293,15 @@ function renderUrgent() {
         <div class="week"><table>${table}</table></div></div>
     </details>`;
   $("u-free-tile").addEventListener("toggle", e => setTileOpen("adoracja.uFreeOpen", e.target.open));
+  if (focus) {
+    const b = v.querySelector(`[data-u-kind][data-u-date="${focus.date}"][data-u-hour="${focus.hour}"]`), row = b && b.closest(".urow");
+    if (row) {
+      $("u-free-tile").open = true;
+      // lista może się jeszcze raz przerysować, więc przewijamy do aktualnego wiersza; wyróżnienie gaśnie po chwili
+      setTimeout(() => { const r = v.querySelector(".urow.focus"); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" }); }, 150);
+      setTimeout(() => { state.uHi = null; v.querySelectorAll(".urow.focus").forEach(r => r.classList.remove("focus")); }, 8000);
+    } else toast("Na tę godzinę ktoś już się zapisał. Dziękujemy! Poniżej pozostałe braki.");
+  }
   $("u-week-tile").addEventListener("toggle", e => setTileOpen("adoracja.uWeekOpen", e.target.open));
 }
 // stuknięcie pola w harmonogramie „Pilnych”: te same możliwości co na liście
@@ -1364,6 +1377,12 @@ function openUrgent(kind, date, hour) {
 
 // ---- Nawigacja
 const HASH = { urgent: "pilne", once: "jednorazowy", standing: "staly", account: "konto" };
+// adres z powiadomienia może wskazywać konkretną godzinę: #pilne/2026-12-03/14
+function parseHash() {
+  const h = decodeURIComponent(location.hash.slice(1)), m = /^pilne\/(\d{4}-\d\d-\d\d)\/(\d{1,2})$/.exec(h);
+  if (m) return { mode: "urgent", focus: { date: m[1], hour: +m[2] } };
+  return { mode: Object.keys(HASH).find(k => HASH[k] === h) };
+}
 // belki: otwarta jest belka wybranego trybu, a w niej opis i widok (wolne godziny / harmonogram)
 function placeView(mode, changed) {
   if (changed) { // nowa belka: wolne godziny i harmonogram od razu rozwinięte
@@ -1581,10 +1600,17 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("menu").hidden) { setMenu(false); $("menu-btn").focus(); return; }
   if (e.key === "Escape" && !$("overlay").hidden) closeDialog();
 });
+// powiadomienie stuknięte przy otwartej aplikacji zmienia tylko końcówkę adresu
+window.addEventListener("hashchange", () => {
+  const h = parseHash(); if (!h.focus) return;
+  state.uFocus = h.focus; histSet({ mode: "urgent" }, false);
+  if (!$("overlay").hidden) hideDialog();
+  if (state.mode !== "urgent") setMode("urgent", null, "none"); else loadUrgent();
+});
 window.addEventListener("popstate", () => {
   if (busy) { histSet({ mode: state.mode, dlg: !$("overlay").hidden }, true); return; }   // w trakcie zapisu nie przerywamy
   if (!$("overlay").hidden) hideDialog();
-  const st = navState(), m = st.mode || Object.keys(HASH).find(k => HASH[k] === location.hash.slice(1));
+  const st = navState(), m = st.mode || parseHash().mode;
   if (st.dlg) { try { history.back(); } catch {} return; }   // wpis po zamkniętym oknie: cofnij dalej
   if (m && m !== state.mode) setMode(m, null, "none");
 });
@@ -1630,7 +1656,8 @@ window.addEventListener("afterprint", () => { $("week-tile").open = weekWasOpen;
 // ---- Start
 $("demo").hidden = live;
 state.session = loadSession();
-const startMode = Object.keys(HASH).find(k => HASH[k] === location.hash.slice(1)) || "once";
+const startHash = parseHash(); if (startHash.focus) state.uFocus = startHash.focus;
+const startMode = startHash.mode || "once";
 setMode(startMode, null, "none"); histSet({ mode: startMode }, false);
 if (state.session) refreshMine();
 </script>

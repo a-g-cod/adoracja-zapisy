@@ -597,9 +597,11 @@ function tick_(at) {
         const caps = JSON.parse(props.getProperty('urgentCaps') || '{}');
         if (caps.date !== D) { caps.date = D; caps.n = {}; }
         const list = fresh.slice(0, 4).map(g => when_(g.date, g.hour)).join('\n') + (fresh.length > 4 ? `\ni ${fresh.length - 4} więcej` : '');
+        // stuknięcie otwiera aplikację od razu przy (pierwszej) wolnej godzinie, z przyciskami zapisu
+        const link = './#pilne/' + fresh[0].date + '/' + fresh[0].hour;
         const msg = fresh.length === 1
-          ? { title: 'Pilne: wolna godzina adoracji', body: list, url: './#pilne', tag: 'urg-' + fresh[0].key }
-          : { title: `Pilne: ${fresh.length} wolne godziny adoracji`, body: list, url: './#pilne', tag: 'urg-' + D + '-' + H };
+          ? { title: 'Pilne: wolna godzina adoracji', body: list, url: link, tag: 'urg-' + fresh[0].key }
+          : { title: `Pilne: ${fresh.length} wolne godziny adoracji`, body: list, url: link, tag: 'urg-' + D + '-' + H };
         // nie powiadamiamy osoby, która sama odwołała tę godzinę
         const own = new Set(rows_('skips').filter(({ r }) => fresh.some(g => g.date === r[K.date] && g.hour === hourOf_(r[K.hour]))).map(({ r }) => r[K.user]));
         subs.filter(s => s.urg && !(fresh.length === 1 && own.has(s.user)) && (caps.n[s.key] || 0) < URGENT_DAILY_MAX).forEach(s => {
